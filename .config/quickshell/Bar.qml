@@ -244,15 +244,14 @@ PanelWindow {
     }
 
     // ── MPRIS ─────────────────────────────────────────────────────────────────
-    // A music player wins even while paused, so a video playing in the browser
-    // does not take over the media widgets.
+    // A playing music player first, then anything playing, then a paused music player.
     property var activePlayer: {
         var list = Mpris.players.values ?? Mpris.players
         const music = p => /tidal|spotify/.test(p.identity?.toLowerCase() ?? "")
         const playing = p => p.playbackState === MprisPlaybackState.Playing
         return list.find(p => music(p) && playing(p))
-            ?? list.find(music)
             ?? list.find(playing)
+            ?? list.find(music)
             ?? list[0] ?? null
     }
     property string songText: {

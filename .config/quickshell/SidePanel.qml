@@ -81,8 +81,8 @@ PanelWindow {
         const music = p => /tidal|spotify/.test(p.identity?.toLowerCase() ?? "")
         const playing = p => p.playbackState === MprisPlaybackState.Playing
         return list.find(p => music(p) && playing(p))
-            ?? list.find(music)
             ?? list.find(playing)
+            ?? list.find(music)
             ?? list[0]
     }
 
