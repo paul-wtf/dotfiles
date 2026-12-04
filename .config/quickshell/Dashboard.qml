@@ -31,13 +31,26 @@ PanelWindow {
 
     readonly property string font: "JetBrainsMono Nerd Font"
     readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
-    readonly property bool showLyrics: TidalLyrics.synced && TidalLyrics.isTidal(player)
+    readonly property bool showLyrics: RadiantLyrics.model !== null
+                                       && (player?.identity ?? "").toLowerCase().includes("tidal")
 
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "edge-dashboard"
     anchors { top: true; bottom: true; left: true; right: true }
     exclusiveZone: -1
     color: Theme.panelBgDeep
+
+    // Radiant Lyrics' backdrop from the current cover; cards turn translucent over it.
+    readonly property bool backdrop: (player?.trackArtUrl ?? "") !== ""
+    readonly property color cardColor: backdrop ? Qt.rgba(0, 0, 0, 0.32) : Theme.clrSurface0
+    readonly property color cardPressed: backdrop ? Qt.rgba(1, 1, 1, 0.12) : Theme.clrSurface1
+
+    KawarpBackdrop {
+        anchors.fill: parent
+        visible: dash.backdrop
+        source: dash.player?.trackArtUrl ?? ""
+        playing: dash.playing
+    }
 
     property date now: new Date()
     Timer { interval: 1000; running: true; repeat: true; onTriggered: dash.now = new Date() }
@@ -55,7 +68,7 @@ PanelWindow {
     }
 
     component Card: Rectangle {
-        color: Theme.clrSurface0
+        color: dash.cardColor
         radius: 16
     }
 
@@ -70,7 +83,7 @@ PanelWindow {
         Layout.fillHeight: true
         radius: 16
         color: active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-             : tap.pressed ? Theme.clrSurface1 : Theme.clrSurface0
+             : tap.pressed ? dash.cardPressed : dash.cardColor
         border.width: active ? 1 : 0
         border.color: Theme.accent
 
@@ -256,11 +269,12 @@ PanelWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.fillHeight: false
                     spacing: 20
 
                     Rectangle {
-                        Layout.preferredWidth: 220
-                        Layout.preferredHeight: 220
+                        Layout.preferredWidth: 132
+                        Layout.preferredHeight: 132
                         radius: 14
                         clip: true
                         color: Theme.clrSurface1
@@ -269,13 +283,13 @@ PanelWindow {
                             source: dash.player?.trackArtUrl ?? ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            sourceSize { width: 440; height: 440 }
+                            sourceSize { width: 264; height: 264 }
                         }
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        spacing: 4
 
                         Text {
                             Layout.fillWidth: true
@@ -291,17 +305,9 @@ PanelWindow {
                             elide: Text.ElideRight
                             font { family: dash.font; pixelSize: 18 }
                         }
-                        Text {
-                            Layout.fillWidth: true
-                            text: dash.player?.trackAlbum ?? ""
-                            color: Theme.clrSubtext0
-                            elide: Text.ElideRight
-                            font { family: dash.font; pixelSize: 14 }
-                        }
-
                         RowLayout {
                             Layout.fillWidth: true
-                            Layout.topMargin: 10
+                            Layout.topMargin: 8
                             spacing: 10
                             Text { text: dash.formatTime(dash.trackPosition); color: Theme.clrSubtext0; font { family: dash.font; pixelSize: 13 } }
                             Rectangle {
@@ -318,66 +324,57 @@ PanelWindow {
                             }
                             Text { text: dash.formatTime(dash.trackLength); color: Theme.clrSubtext0; font { family: dash.font; pixelSize: 13 } }
                         }
+                    }
 
-                        RowLayout {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.topMargin: 6
-                            spacing: 18
-                            Repeater {
-                                model: [
-                                    { icon: "󰒮", act: () => dash.player?.previous() },
-                                    { icon: dash.playing ? "󰏤" : "󰐊", act: () => dash.player?.togglePlaying() },
-                                    { icon: "󰒭", act: () => dash.player?.next() }
-                                ]
-                                Rectangle {
-                                    required property var modelData
-                                    required property int index
-                                    width: index === 1 ? 84 : 68
-                                    height: width
-                                    radius: width / 2
-                                    color: index === 1 ? Theme.accent : (ctl.pressed ? Theme.clrSurface1 : "transparent")
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: parent.modelData.icon
-                                        color: parent.index === 1 ? Theme.clrCrust : Theme.clrText
-                                        font { family: dash.font; pixelSize: parent.index === 1 ? 38 : 32 }
-                                    }
-                                    MouseArea { id: ctl; anchors.fill: parent; onClicked: parent.modelData.act() }
+                    RowLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 14
+                        Repeater {
+                            model: [
+                                { icon: "󰒮", act: () => dash.player?.previous() },
+                                { icon: dash.playing ? "󰏤" : "󰐊", act: () => dash.player?.togglePlaying() },
+                                { icon: "󰒭", act: () => dash.player?.next() }
+                            ]
+                            Rectangle {
+                                required property var modelData
+                                required property int index
+                                width: index === 1 ? 84 : 68
+                                height: width
+                                radius: width / 2
+                                color: index === 1 ? Theme.accent : (ctl.pressed ? dash.cardPressed : "transparent")
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: parent.modelData.icon
+                                    color: parent.index === 1 ? Theme.clrCrust : Theme.clrText
+                                    font { family: dash.font; pixelSize: parent.index === 1 ? 38 : 32 }
                                 }
+                                MouseArea { id: ctl; anchors.fill: parent; onClicked: parent.modelData.act() }
                             }
                         }
                     }
                 }
 
-                ListView {
-                    id: lyrics
+                // Radiant Lyrics' view, fed by the RadiantBridge Luna plugin.
+                LyricsView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     visible: dash.showLyrics
-                    clip: true
-                    interactive: false
-                    model: TidalLyrics.lines
-                    currentIndex: TidalLyrics.currentIndex
-                    highlight: Item {}
-                    highlightRangeMode: ListView.ApplyRange
-                    preferredHighlightBegin: height / 2 - 16
-                    preferredHighlightEnd: height / 2 + 16
-                    highlightMoveDuration: 350
-                    highlightMoveVelocity: -1
-                    spacing: 6
-
-                    delegate: Text {
-                        required property var modelData
-                        required property int index
-                        width: lyrics.width
-                        textFormat: Text.StyledText
-                        text: TidalLyrics.styledLine(modelData, index, Theme.accent)
-                        wrapMode: Text.WordWrap
-                        horizontalAlignment: Text.AlignHCenter
-                        color: index === TidalLyrics.currentIndex ? Theme.clrText : Theme.clrSubtext0
-                        opacity: index === TidalLyrics.currentIndex ? 1.0 : 0.5
-                        font { family: dash.font; pixelSize: 20; bold: index === TidalLyrics.currentIndex }
+                    seek: ms => {
+                        if (!dash.player) return
+                        dash.player.position = ms / 1000
+                        if (!dash.playing) dash.player.play()
                     }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: !dash.showLyrics
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: RadiantLyrics.connected ? "No synced lyrics for this track"
+                                                  : "Lyrics need the RadiantBridge plugin in Tidal"
+                    color: Theme.clrSubtext0
+                    font { family: dash.font; pixelSize: 16 }
                 }
             }
         }
