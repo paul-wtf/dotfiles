@@ -95,15 +95,38 @@ Item {
     readonly property var shown: current === 0 ? chainA : chainB
     readonly property var spare: current === 0 ? chainB : chainA
 
-    onSourceChanged: {
+    onSourceChanged: follow()
+
+    function follow() {
         if (source == "" || source == shown.url)
             return
+        earlyEndsAt = 0
+        load(source)
+    }
+
+    // Radiant's crossfadeTo(): ripple to the next cover ahead of `source`, done
+    // at `endsAtMs` (epoch). `source` catches up when the track changes; if it
+    // has not within 2 s of the end, the backdrop goes back to it.
+    property real earlyEndsAt: 0
+    function preempt(url, endsAtMs) {
+        if (url == shown.url)
+            return
+        earlyEndsAt = endsAtMs
+        load(url)
+    }
+
+    function load(url) {
         if (transitioning)
             finishTransition()
-        if (spare.url == source && spare.ready)
+        if (spare.url == url && spare.ready)
             startTransition()
         else
-            spare.url = source
+            spare.url = url
+    }
+
+    Timer {
+        id: landCheck
+        onTriggered: root.follow()
     }
 
     Connections {
@@ -118,6 +141,7 @@ Item {
     // ── Cover change: Radiant's wave in place of kawarp's crossfade ──────────
     property bool transitioning: false
     property real transitionStart: 0
+    property real transitionSpan: transitionMs
     property real amount: 0
     property real clock: 0
     property var fromChain: null
@@ -129,6 +153,14 @@ Item {
         fromChain = shown
         current = current === 0 ? 1 : 0
         transitionStart = Date.now()
+        // backdrop.ts transitionMs(): what is left of the crossfade, at least 300 ms.
+        const left = earlyEndsAt - transitionStart
+        transitionSpan = earlyEndsAt > 0 && left > 0 ? Math.max(300, left) : transitionMs
+        if (earlyEndsAt > 0) {
+            landCheck.interval = transitionSpan + 2000
+            landCheck.restart()
+        }
+        earlyEndsAt = 0
         amount = 0
         clock = 0
         transitioning = true
@@ -226,7 +258,7 @@ Item {
             if (root.transitioning) {
                 const elapsed = Date.now() - root.transitionStart
                 root.clock = elapsed / 1000
-                root.amount = Math.min(1, elapsed / root.transitionMs)
+                root.amount = Math.min(1, elapsed / root.transitionSpan)
                 if (root.amount >= 1)
                     root.finishTransition()
             }

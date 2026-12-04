@@ -13,7 +13,8 @@ Item {
 
     property url source: ""
     property real radius: 12
-    readonly property real spanS: 3   // coverTransitionSecs
+    readonly property real defaultSpanS: 3   // coverTransitionSecs
+    readonly property real landTimeoutS: 2   // LAND_TIMEOUT_S
 
     property int current: 0
     readonly property var shown: current === 0 ? imgA : imgB
@@ -24,20 +25,44 @@ Item {
     Image { id: imgB; visible: false; asynchronous: true; mipmap: true; cache: false
             sourceSize { width: 640; height: 640 } }
 
-    onSourceChanged: {
-        if (source == "" || source == shown.source)
+    function keyOf(url) {
+        return String(url).replace(/\d+x\d+/, "#").split("?")[0]
+    }
+
+    onSourceChanged: follow()
+
+    function follow() {
+        if (source == "" || keyOf(source) === keyOf(shown.source))
             return
         if (swapping)
             finishSwap()
+        early = null
         if (shown.status !== Image.Ready) {
             // Nothing to swap from yet: just show it.
             shown.source = source
             return
         }
-        if (spare.source == source && spare.status === Image.Ready)
+        load(source)
+    }
+
+    // A swap ahead of `source`: TIDAL's crossfade into the next track, from
+    // `startMs` (epoch) for `spanMs`. `source` catches up when the track
+    // changes; if it has not within 2 s of the end, the cover goes back to it.
+    property var early: null
+    function preempt(url, startMs, spanMs) {
+        if (shown.status !== Image.Ready || keyOf(url) === keyOf(shown.source))
+            return
+        if (swapping)
+            finishSwap()
+        early = { start: startMs / 1000, span: spanMs / 1000 }
+        load(url)
+    }
+
+    function load(url) {
+        if (spare.source == url && spare.status === Image.Ready)
             startSwap()
         else
-            spare.source = source
+            spare.source = url
     }
     Connections { target: imgA; function onStatusChanged() { if (imgA.status === Image.Ready && root.spare === imgA) root.startSwap() } }
     Connections { target: imgB; function onStatusChanged() { if (imgB.status === Image.Ready && root.spare === imgB) root.startSwap() } }
@@ -45,6 +70,7 @@ Item {
     // ── Swap state (art-wave.ts drawFrame) ───────────────────────────────────
     property bool swapping: false
     property real swapStart: 0
+    property real swapSpan: defaultSpanS
     property real clock: 0
     property real progress: 1
     property real pulse: 0
@@ -65,12 +91,22 @@ Item {
     }
 
     function startSwap() {
+        const e = early
+        early = null
+        const now = Date.now() / 1000
+        // The crossfade is over before the cover arrived: the track change swaps.
+        if (e && now >= e.start + e.span)
+            return
         fromImage = shown
         current = current === 0 ? 1 : 0
         const key = String(shown.source).replace(/\d+x\d+/, "#").split("?")[0]
         jitter = (strHash(key) % 1000) / 37
         colour.measure(shown.source)
-        swapStart = Date.now() / 1000
+        swapStart = e ? e.start : now
+        swapSpan = e ? e.span : defaultSpanS
+        if (e)
+            landCheck.interval = (e.start + e.span + landTimeoutS - now) * 1000
+        landCheck.running = !!e
         clock = 0
         progress = 0
         pulse = 0
@@ -85,16 +121,21 @@ Item {
         fromImage = null
     }
 
+    Timer {
+        id: landCheck
+        onTriggered: root.follow()
+    }
+
     FrameAnimation {
         running: root.swapping && root.visible
         onTriggered: {
             const now = Date.now() / 1000
             const t = now - root.swapStart
             root.clock = Math.max(0, t)
-            root.progress = root.ease3(t / root.spanS)
-            root.pulseAge = t - root.spanS / 2
+            root.progress = root.ease3(t / root.swapSpan)
+            root.pulseAge = t - root.swapSpan / 2
             root.pulse = root.pulseAge >= 0 ? Math.exp(-root.pulseAge * 2.2) : 0
-            if (t >= root.spanS)
+            if (t >= root.swapSpan)
                 root.finishSwap()
         }
     }

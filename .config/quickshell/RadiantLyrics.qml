@@ -76,6 +76,8 @@ Singleton {
     readonly property bool connected: state !== null
     readonly property bool playing: state?.playing ?? false
     readonly property string trackId: state?.trackId ?? ""
+    // { coverUrl, at (epoch ms), spanMs } of TIDAL's last crossfade, from the bridge.
+    readonly property var crossfade: state?.crossfade ?? null
 
     // Radiant's clock on the Electron client: the last position Tidal reported,
     // plus the time since that report while playing (lyricsOffsetMs is 0).
