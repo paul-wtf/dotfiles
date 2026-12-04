@@ -16,7 +16,7 @@ CHOICE=$(printf "%s\n%s\n%s\n%s\n%s\n%s" "$LOCK" "$SUSPEND" "$LOGOUT" "$REBOOT" 
 case "$CHOICE" in
     "$LOCK")     loginctl lock-session ;;
     "$SUSPEND")  systemctl suspend ;;
-    "$LOGOUT")   hyprctl dispatch exit ;;
+    "$LOGOUT")   hyprctl dispatch 'hl.dsp.exit()' ;;
     "$REBOOT")   systemctl reboot ;;
     "$WINDOWS")  systemctl reboot --boot-loader-entry=auto-windows ;;
     "$SHUTDOWN") systemctl poweroff ;;
