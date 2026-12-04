@@ -272,19 +272,11 @@ PanelWindow {
                     Layout.fillHeight: false
                     spacing: 20
 
-                    Rectangle {
+                    CoverArt {
                         Layout.preferredWidth: 132
                         Layout.preferredHeight: 132
-                        radius: 14
-                        clip: true
-                        color: Theme.clrSurface1
-                        Image {
-                            anchors.fill: parent
-                            source: dash.player?.trackArtUrl ?? ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            sourceSize { width: 264; height: 264 }
-                        }
+                        radius: 12
+                        source: dash.player?.trackArtUrl ?? ""
                     }
 
                     ColumnLayout {
