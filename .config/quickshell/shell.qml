@@ -29,9 +29,20 @@ ShellRoot {
         bodySupported: true
         bodyMarkupSupported: true
         imageSupported: true
-        actionsSupported: false
+        actionsSupported: true
         onNotification: (notification) => { notification.tracked = true }
     }
+
+    property bool dnd: false
+
+    // qs ipc call notifications toggleDnd
+    IpcHandler {
+        target: "notifications"
+        function toggleDnd(): void { root.dnd = !root.dnd }
+        function setDnd(on: bool): void { root.dnd = on }
+    }
+
+    Binding { target: Theme; property: "fullscreenActive"; value: root.mainFullscreen }
 
     // ── Theme-Umschaltung via IPC ───────────────────────────────────────────────
     // qs ipc call theme toggle   /   qs ipc call theme setVariant liquidglass
@@ -55,12 +66,20 @@ ShellRoot {
     SidePanel {
         panelOpen: root.sidePanelOpen
         notifServer: notifServer
+        dndEnabled: root.dnd
         onCloseRequested: root.sidePanelOpen = false
+        onDndToggled: root.dnd = !root.dnd
     }
 
     NotificationPopup {
         notifServer: notifServer
         barScreen:   mainBar.screen
+        // Popups under a fullscreen game would also cost VRR, see mainFullscreen.
+        suppressed:  root.dnd || root.mainFullscreen
+    }
+
+    Osd {
+        screen: mainBar.screen
     }
 
     StatsOverlay {

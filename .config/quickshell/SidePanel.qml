@@ -11,7 +11,9 @@ PanelWindow {
     property bool panelOpen: false
     // Geteilter NotificationServer (Owner: shell.qml) — speist Verlauf + Popups.
     property var notifServer
+    property bool dndEnabled: false
     signal closeRequested()
+    signal dndToggled()
 
     screen: Quickshell.screens[0]
     anchors { top: true; left: true; bottom: true }
@@ -38,7 +40,6 @@ PanelWindow {
     property bool wifiEnabled: false
     property bool btEnabled:   false
     property bool micMuted:    false
-    property bool dndEnabled:  false
 
     Process {
         id: wifiProc
@@ -204,8 +205,7 @@ PanelWindow {
                                         panel.runCmd("wpctl set-mute @DEFAULT_SOURCE@ toggle")
                                         panel.micMuted = !panel.micMuted
                                     } else if (index === 3) {
-                                        panel.runCmd("pkill -USR1 dunst")
-                                        panel.dndEnabled = !panel.dndEnabled
+                                        panel.dndToggled()
                                     }
                                 }
                             }

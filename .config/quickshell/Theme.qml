@@ -162,6 +162,13 @@ Singleton {
         "hl.animation({ leaf = 'borderangle', enabled = true, speed = 60, bezier = 'linear', style = 'loop' }); " +
         "hl.animation({ leaf = 'glowangle', enabled = true, speed = 60, bezier = 'linear', style = 'loop' })"
 
+    // The loops redraw every monitor each frame, also while a game covers the main one.
+    property bool fullscreenActive: false
+    readonly property string hyprLoopsOff:
+        "hl.animation({ leaf = 'borderangle', enabled = false }); " +
+        "hl.animation({ leaf = 'glowangle', enabled = false })"
+    onFullscreenActiveChanged: if (variant !== "zen") applyHyprland()
+
     Process {
         id: hyprProc
         // command wird vor jedem Start neu gesetzt; running wird davor explizit
@@ -173,8 +180,11 @@ Singleton {
         // beim Feuern von onVariantChanged ist die abhängige Bindung "zen"
         // hier noch nicht aktualisiert (ein Tick stale in beide Richtungen),
         // dadurch würde sonst immer der VORHERIGE Zustand angewendet.
+        var cmd = variant === "zen" ? hyprZen : hyprRestore
+        if (fullscreenActive)
+            cmd += "; " + hyprLoopsOff
         hyprProc.running = false
-        hyprProc.command = ["hyprctl", "eval", variant === "zen" ? hyprZen : hyprRestore]
+        hyprProc.command = ["hyprctl", "eval", cmd]
         hyprProc.running = true
     }
 
