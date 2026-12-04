@@ -41,15 +41,51 @@ PanelWindow {
     color: Theme.panelBgDeep
 
     // Radiant Lyrics' backdrop from the current cover; cards turn translucent over it.
-    readonly property bool backdrop: (player?.trackArtUrl ?? "") !== ""
+    // On a track change the art URL goes empty for a moment; that must not blank it.
+    readonly property string artUrl: player?.trackArtUrl ?? ""
+    property bool backdrop: false
+    onArtUrlChanged: syncBackdrop()
+    Component.onCompleted: syncBackdrop()
+    function syncBackdrop() {
+        if (artUrl !== "") {
+            backdropOff.stop()
+            backdrop = true
+        } else {
+            backdropOff.restart()
+        }
+    }
+    Timer { id: backdropOff; interval: 1500; onTriggered: dash.backdrop = false }
+
     readonly property color cardColor: backdrop ? Qt.rgba(0, 0, 0, 0.32) : Theme.clrSurface0
     readonly property color cardPressed: backdrop ? Qt.rgba(1, 1, 1, 0.12) : Theme.clrSurface1
 
+    // TIDAL covers in the size Radiant uses for each spot (160 for the backdrop),
+    // so the crossfade's URL and the track's own compare equal.
+    function tidalArt(url, res) {
+        return String(url).replace(/^(https:\/\/resources\.tidal\.com\/images\/.+\/)\d+x\d+/, "$1" + res + "x" + res)
+    }
+
     KawarpBackdrop {
+        id: backdropView
         anchors.fill: parent
         visible: dash.backdrop
-        source: dash.player?.trackArtUrl ?? ""
+        source: dash.tidalArt(dash.artUrl, 160)
         playing: dash.playing
+    }
+
+    // TIDAL's crossfade into the next track starts both cover transitions early.
+    property real crossfadeSeen: 0
+    Connections {
+        target: RadiantLyrics
+        function onCrossfadeChanged() {
+            const x = RadiantLyrics.crossfade
+            if (!x || x.at === dash.crossfadeSeen || !RadiantLyrics.isTidal(dash.player)
+                    || Date.now() >= x.at + x.spanMs)
+                return
+            dash.crossfadeSeen = x.at
+            coverView.preempt(dash.tidalArt(x.coverUrl, 640), x.at, x.spanMs)
+            backdropView.preempt(dash.tidalArt(x.coverUrl, 160), x.at + x.spanMs)
+        }
     }
 
     property date now: new Date()
@@ -273,10 +309,11 @@ PanelWindow {
                     spacing: 20
 
                     CoverArt {
+                        id: coverView
                         Layout.preferredWidth: 132
                         Layout.preferredHeight: 132
                         radius: 12
-                        source: dash.player?.trackArtUrl ?? ""
+                        source: dash.tidalArt(dash.artUrl, 640)
                     }
 
                     ColumnLayout {
