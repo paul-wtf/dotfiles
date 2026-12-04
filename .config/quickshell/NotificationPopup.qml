@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import QtQuick
 import QtQuick.Effects
@@ -14,6 +15,8 @@ PanelWindow {
 
     property var notifServer
     property var barScreen
+    // Only critical notifications get a toast; the history keeps everything.
+    property bool suppressed: false
 
     // Aktuell sichtbare Toasts (Notification-Objekte), neueste zuerst.
     property var popups: []
@@ -34,9 +37,32 @@ PanelWindow {
         root.popups = root.popups.filter(n => n !== notif)
     }
 
+    Process { id: focusProc }
+
+    function activate(notif) {
+        const actions = notif.actions
+        for (let i = 0; i < actions.length; i++) {
+            if (actions[i].identifier === "default") {
+                actions[i].invoke()
+                root.removePopup(notif)
+                return
+            }
+        }
+        const entry = (notif.desktopEntry || "").replace(/[^A-Za-z0-9._-]/g, "")
+        if (entry !== "") {
+            focusProc.running = false
+            focusProc.command = ["hyprctl", "dispatch",
+                "hl.dsp.focus({ window = 'class:(?i)^" + entry + "' })"]
+            focusProc.running = true
+        }
+        root.removePopup(notif)
+    }
+
     Connections {
         target: root.notifServer
         function onNotification(notification) {
+            if (root.suppressed && notification.urgency !== NotificationUrgency.Critical)
+                return
             root.popups = [notification].concat(root.popups)
         }
     }
@@ -93,6 +119,12 @@ PanelWindow {
                     function onClosed(reason) { root.removePopup(toast.modelData) }
                 }
 
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.activate(toast.modelData)
+                }
+
                 RowLayout {
                     id: row
                     anchors { fill: parent; margins: 10 }
@@ -136,6 +168,44 @@ PanelWindow {
                             maximumLineCount: 4
                             elide: Text.ElideRight
                             Layout.fillWidth: true
+                        }
+
+                        Flow {
+                            Layout.fillWidth: true
+                            Layout.topMargin: 4
+                            spacing: 6
+                            visible: actionRepeater.count > 0
+
+                            Repeater {
+                                id: actionRepeater
+                                model: Array.from(toast.modelData.actions).filter(a => a.identifier !== "default" && a.text !== "")
+
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    width: actionLabel.implicitWidth + 16
+                                    height: 24
+                                    radius: 8
+                                    color: actionMouse.containsMouse ? Theme.clrSurface1 : Theme.clrSurface0
+
+                                    Text {
+                                        id: actionLabel
+                                        anchors.centerIn: parent
+                                        text: modelData.text
+                                        color: Theme.clrText
+                                        font { pixelSize: 11; family: "JetBrainsMono Nerd Font" }
+                                    }
+                                    MouseArea {
+                                        id: actionMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            modelData.invoke()
+                                            root.removePopup(toast.modelData)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 
