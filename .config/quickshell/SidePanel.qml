@@ -74,17 +74,7 @@ PanelWindow {
     }
 
     // ── MPRIS ─────────────────────────────────────────────────────────────────
-    // Same choice as Bar.activePlayer.
-    property var activePlayer: {
-        var list = Mpris.players.values ?? Mpris.players
-        if (!list || list.length === 0) return null
-        const music = p => /tidal|spotify/.test(p.identity?.toLowerCase() ?? "")
-        const playing = p => p.playbackState === MprisPlaybackState.Playing
-        return list.find(p => music(p) && playing(p))
-            ?? list.find(playing)
-            ?? list.find(music)
-            ?? list[0]
-    }
+    readonly property var activePlayer: MediaPlayers.active
 
     // ── Layout ────────────────────────────────────────────────────────────────
     Item {

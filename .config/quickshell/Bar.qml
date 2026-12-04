@@ -244,16 +244,7 @@ PanelWindow {
     }
 
     // ── MPRIS ─────────────────────────────────────────────────────────────────
-    // A playing music player first, then anything playing, then a paused music player.
-    property var activePlayer: {
-        var list = Mpris.players.values ?? Mpris.players
-        const music = p => /tidal|spotify/.test(p.identity?.toLowerCase() ?? "")
-        const playing = p => p.playbackState === MprisPlaybackState.Playing
-        return list.find(p => music(p) && playing(p))
-            ?? list.find(playing)
-            ?? list.find(music)
-            ?? list[0] ?? null
-    }
+    readonly property var activePlayer: MediaPlayers.active
     property string songText: {
         if (!activePlayer) return ""
         var t = activePlayer.trackTitle  || ""
