@@ -844,7 +844,7 @@ PanelWindow {
             radius:  Theme.radius
             color:   Theme.islandBg
             border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
-            visible: !bar.isLaptop && TidalLyrics.synced && TidalLyrics.isTidal(bar.activePlayer) && room >= 200
+            visible: !bar.isLaptop && RadiantLyrics.synced && RadiantLyrics.isTidal(bar.activePlayer) && room >= 200
             width:   Math.min(460, room)
             clip:    true
 
@@ -859,8 +859,8 @@ PanelWindow {
                 spacing: 1
                 clip: true
                 interactive: false
-                model: TidalLyrics.lines
-                currentIndex: TidalLyrics.currentIndex
+                model: RadiantLyrics.lines
+                currentIndex: RadiantLyrics.currentIndex
                 highlight: Item {}
                 highlightRangeMode: ListView.StrictlyEnforceRange
                 preferredHighlightBegin: 0
@@ -872,9 +872,9 @@ PanelWindow {
                     id: lyricRow
                     required property var modelData
                     required property int index
-                    readonly property int  offset:  index - TidalLyrics.currentIndex
+                    readonly property int  offset:  index - RadiantLyrics.currentIndex
                     readonly property bool current: offset === 0
-                    readonly property var  words:   offset === 0 || offset === -1 ? TidalLyrics.wordsOf(modelData) : []
+                    readonly property var  words:   offset === 0 || offset === -1 ? RadiantLyrics.wordsOf(modelData) : []
                     readonly property bool wordView: words.length > 0 && wordRow.implicitWidth <= width
                     width:   barLyrics.width
                     height:  barLyrics.rowHeight
@@ -890,7 +890,7 @@ PanelWindow {
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
                         textFormat: Text.StyledText
-                        text: TidalLyrics.styledLine(lyricRow.modelData, lyricRow.index, Theme.accent)
+                        text: RadiantLyrics.styledLine(lyricRow.modelData, lyricRow.index, Theme.accent)
                         color: lyricRow.current ? Theme.clrText : Theme.clrSubtext0
                         font { family: "JetBrainsMono Nerd Font"; pixelSize: 12 }
                         Behavior on color { ColorAnimation { duration: 380 } }
@@ -917,7 +917,7 @@ PanelWindow {
                                     delegate: Canvas {
                                         id: syllable
                                         required property var modelData
-                                        readonly property real progress: TidalLyrics.progressOf(modelData)
+                                        readonly property real progress: RadiantLyrics.progressOf(modelData)
                                         readonly property real feather: 9
                                         readonly property color sung: Theme.accent
                                         readonly property color unsung: Qt.rgba(Theme.clrText.r, Theme.clrText.g, Theme.clrText.b,

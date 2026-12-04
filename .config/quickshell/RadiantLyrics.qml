@@ -96,15 +96,142 @@ Singleton {
             return q.isrc === s.isrc
         return (q.title ?? "") === s.title && (q.artist ?? "") === s.artist
     }
-    // Rebuilt only when the lyrics file or the track match changes, not on every
+    // ── TIDAL fallback ────────────────────────────────────────────────────────
+    // Like Radiant, TIDAL's own line lyrics fill in when its API has none; here
+    // also when the bridge has sent nothing for the track within 4 s.
+    property var fallback: null
+    property string fallbackFor: ""
+    readonly property bool radiantHasLyrics: matches && (payload.lyrics ?? null) !== null
+    readonly property bool radiantHasNone: matches && (payload.lyrics ?? null) === null
+
+    onRadiantHasNoneChanged: if (radiantHasNone) fetchTidal(trackId)
+    onTrackIdChanged: fallbackTimer.restart()
+    Timer {
+        id: fallbackTimer
+        interval: 4000
+        onTriggered: if (!root.matches && root.trackId) root.fetchTidal(root.trackId)
+    }
+
+    function fetchTidal(id) {
+        if (!id || fallbackFor === id) return
+        fallbackFor = id
+        const xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState !== XMLHttpRequest.DONE || id !== trackId) return
+            let body = null
+            try { body = xhr.status === 200 ? JSON.parse(xhr.responseText) : null } catch (e) {}
+            const data = lrcToLines(body?.subtitles ?? "")
+            fallback = { trackId: id, lyrics: data.length ? { type: "Line", data: data } : null }
+        }
+        xhr.open("GET", "http://127.0.0.1:24123/tracks/" + id + "/lyrics")
+        xhr.send()
+    }
+
+    // TIDAL LRC to Line lyrics: empty rows only end the row before them.
+    function lrcToLines(text) {
+        const rows = []
+        for (const row of text.split("\n")) {
+            const m = /^\s*\[(\d+):(\d+(?:\.\d+)?)\](.*)$/.exec(row)
+            if (m) rows.push({ time: parseInt(m[1]) * 60 + parseFloat(m[2]), text: m[3].trim() })
+        }
+        const out = []
+        rows.forEach((r, i) => {
+            if (!r.text) return
+            const end = i + 1 < rows.length ? rows[i + 1].time : r.time + 5
+            out.push({ text: r.text, startTime: r.time, endTime: end, duration: end - r.time,
+                       element: { key: "L" + out.length, singer: "v1" } })
+        })
+        return out
+    }
+
+    // Rebuilt only when the lyrics or the track match change, not on every
     // position update.
     property var lyrics: null
     property var model: null
-    readonly property string modelKey: matches ? payloadText.length + ":" + (payload?.at ?? 0) + ":" + trackId : ""
+    property int fallbackSerial: 0
+    onFallbackChanged: fallbackSerial++
+    readonly property string modelKey: trackId + ":" + (radiantHasLyrics ? "r" + payloadText.length + ":" + (payload.at ?? 0)
+        : fallback && fallback.trackId === trackId ? "f" + fallbackSerial : "none")
     onModelKeyChanged: {
-        const l = matches ? (payload.lyrics ?? null) : null
+        const l = radiantHasLyrics ? payload.lyrics
+                : fallback && fallback.trackId === trackId ? fallback.lyrics : null
         lyrics = l
-        model = l && Array.isArray(l.data) ? build(l) : null
+        const ok = l && Array.isArray(l.data)
+        model = ok ? build(l) : null
+        lines = ok ? barLines(l) : []
+        positionMs = nowMs()
+    }
+
+    // ── Line list for the bar and the music overlay ───────────────────────────
+    property var lines: []
+    property real positionMs: 0
+    readonly property bool synced: lines.length > 0
+    readonly property int currentIndex: {
+        let idx = -1
+        for (let i = 0; i < lines.length; i++) {
+            if (lines[i].time > positionMs) break
+            idx = i
+        }
+        return idx
+    }
+    onStateChanged: positionMs = nowMs()
+    Timer {
+        interval: 50
+        repeat: true
+        running: root.synced && root.playing
+        onTriggered: root.positionMs = root.nowMs()
+    }
+
+    function barLines(lyr) {
+        return applyBracketMarks(normalize(lyr)).map(l => {
+            const syl = l.syllabus ?? []
+            return {
+                time: syl.length ? syl[0].time : 0,
+                text: syl.map(s => s.text).join("").trim(),
+                // Line lyrics have no syllable timing to show.
+                syllables: lyr.type === "Line" ? [] : syl.map(s => ({
+                    text: s.text, time: s.time, end: s.time + Math.max(1, s.duration), bg: !!s.isBackground
+                })),
+            }
+        })
+    }
+
+    function isTidal(player) {
+        return !!player && (player.identity ?? "").toLowerCase().includes("tidal")
+    }
+
+    function progressOf(syllable) {
+        if (positionMs <= syllable.time) return 0
+        if (positionMs >= syllable.end) return 1
+        return (positionMs - syllable.time) / (syllable.end - syllable.time)
+    }
+
+    // A syllable ending in whitespace closes its word.
+    function wordsOf(line) {
+        const words = []
+        let current = null
+        for (const s of line.syllables || []) {
+            if (!current || current.bg !== s.bg) {
+                current = { bg: s.bg, syllables: [] }
+                words.push(current)
+            }
+            current.syllables.push({ text: s.text.trim(), time: s.time, end: s.end })
+            if (/\s$/.test(s.text)) current = null
+        }
+        return words.filter(w => w.syllables.some(s => s.text.length > 0))
+    }
+
+    function escapeHtml(t) {
+        return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    }
+
+    function styledLine(line, index, accent) {
+        if (line.text.length === 0) return "♪"
+        if (index !== currentIndex || !line.syllables || line.syllables.length === 0) return escapeHtml(line.text)
+        let out = ""
+        for (const s of line.syllables)
+            out += progressOf(s) > 0 ? "<font color=\"" + accent + "\">" + escapeHtml(s.text) + "</font>" : escapeHtml(s.text)
+        return out
     }
 
     // ── Normalization (index.ts normalizeLineData) ────────────────────────────
