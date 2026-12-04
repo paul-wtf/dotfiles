@@ -15,7 +15,7 @@ PanelWindow {
     property real trackLength:   0
 
     readonly property string nfFont: "JetBrainsMono Nerd Font"
-    readonly property bool showLyrics: TidalLyrics.synced && TidalLyrics.isTidal(player)
+    readonly property bool showLyrics: RadiantLyrics.synced && RadiantLyrics.isTidal(player)
     readonly property int  lyricsHeight: 120
 
     function fmt(s) {
@@ -267,8 +267,8 @@ PanelWindow {
                 visible: overlay.showLyrics
                 clip: true
                 interactive: false
-                model: TidalLyrics.lines
-                currentIndex: TidalLyrics.currentIndex
+                model: RadiantLyrics.lines
+                currentIndex: RadiantLyrics.currentIndex
                 highlight: Item {}
                 highlightRangeMode: ListView.ApplyRange
                 preferredHighlightBegin: height / 2 - 10
@@ -282,14 +282,14 @@ PanelWindow {
                     required property int index
                     width: lyricsList.width
                     textFormat: Text.StyledText
-                    text: TidalLyrics.styledLine(modelData, index, Theme.accent)
+                    text: RadiantLyrics.styledLine(modelData, index, Theme.accent)
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
-                    color: index === TidalLyrics.currentIndex ? Theme.clrText : Theme.clrSubtext0
-                    opacity: index === TidalLyrics.currentIndex ? 1.0 : 0.55
+                    color: index === RadiantLyrics.currentIndex ? Theme.clrText : Theme.clrSubtext0
+                    opacity: index === RadiantLyrics.currentIndex ? 1.0 : 0.55
                     font {
                         family: overlay.nfFont; pixelSize: 12
-                        bold: index === TidalLyrics.currentIndex
+                        bold: index === RadiantLyrics.currentIndex
                     }
                     Behavior on opacity { NumberAnimation { duration: 200 } }
                 }
