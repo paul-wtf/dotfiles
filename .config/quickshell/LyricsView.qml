@@ -199,6 +199,16 @@ Item {
         springLockUntil = wall + riseMs
     }
 
+    // Row heights change after the first scroll (the remote font loads, background
+    // vocals open), so the primary line is pinned again whenever they do.
+    Connections {
+        target: column
+        function onHeightChanged() {
+            if (view.primary >= 0 && !smoothScroll.running && view.wall >= view.springLockUntil)
+                view.scrollTo(view.primary, false)
+        }
+    }
+
     NumberAnimation {
         id: smoothScroll
         target: view
@@ -479,8 +489,10 @@ Item {
         readonly property bool isActive: view.revision >= 0 && view.active[entryIdx] === true
         readonly property bool rightSide: rowData.side === "right"
         readonly property bool dual: view.model.dual
-        readonly property bool live: isActive || (y + height + view.topPad > view.scrollY - view.height
-                                                  && y + view.topPad < view.scrollY + 2 * view.height)
+        // The row sits in a Loader, so its own y is always 0.
+        readonly property real rowY: parent ? parent.y : 0
+        readonly property bool live: isActive || (rowY + height + view.topPad > view.scrollY - view.height
+                                                  && rowY + view.topPad < view.scrollY + 2 * view.height)
 
         // Paddings per state (styles.css .rl-wbw-line, singer sides, dual).
         readonly property real share: dual ? width * 0.2 : 0
