@@ -39,8 +39,35 @@ Singleton {
             const t = text().trim()
             if (root.variants.indexOf(t) !== -1)
                 root.variant = t
+            root.stateLoaded = true
         }
+        onLoadFailed: root.stateLoaded = true
     }
+
+    // The wallpaper waits for the saved variant, otherwise every start would
+    // first show the default variant's image and then transition away from it.
+    property bool stateLoaded: false
+    readonly property var wallpapers: ({
+        mocha:       "firewatchcatpuccinmochagreen.png",
+        liquidglass: "firewatch-liquidglass.png",
+        zen:         "firewatch-zen.png"
+    })
+    Process { id: wallProc }
+    function applyWallpaper(transition) {
+        wallProc.running = false
+        // ~/.config/quickshell is a symlink into the dotfiles store path, and
+        // wallpapers/ sits two levels above the real directory. hyprlock reads
+        // the current image through the wallpaper.png symlink.
+        wallProc.command = ["/bin/sh", "-c",
+            'f="$(readlink -f "$1/../../wallpapers/$2")"; ' +
+            'for _ in $(seq 100); do awww query >/dev/null 2>&1 && break; sleep 0.1; done; ' +
+            'awww img -t "$3" --transition-fps 120 --transition-duration 1.2 "$f" && ' +
+            'mkdir -p "$HOME/.local/state/quickshell" && ' +
+            'ln -sfn "$f" "$HOME/.local/state/quickshell/wallpaper.png"',
+            "sh", Quickshell.shellDir, wallpapers[variant], transition ? "grow" : "none"]
+        wallProc.running = true
+    }
+    onStateLoadedChanged: applyWallpaper(false)
 
     // ── Glas-spezifische Token ───────────────────────────────────────
     // Im Glas-Look bleibt die Border in der Sky/Aqua-Tönung des Mocha-Themes,
@@ -211,6 +238,11 @@ Singleton {
         rofiLinkProc.running = true
     }
 
-    onVariantChanged: { applyHyprland(); applyRofiTheme() }
+    onVariantChanged: {
+        applyHyprland()
+        applyRofiTheme()
+        if (stateLoaded)
+            applyWallpaper(true)
+    }
     Component.onCompleted: { applyHyprland(); applyRofiTheme() }
 }
