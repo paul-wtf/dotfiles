@@ -52,6 +52,13 @@ ShellRoot {
         function setVariant(name: string): void { Theme.setVariant(name) }
     }
 
+    // qs ipc call overview toggle
+    Overview { id: overview }
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { overview.toggle() }
+    }
+
     Bar {
         id: mainBar
         visible: !root.mainFullscreen
@@ -80,6 +87,29 @@ ShellRoot {
 
     Osd {
         screen: mainBar.screen
+    }
+
+    readonly property var edgeScreen: Quickshell.screens.find(s => s.name === "DP-3") ?? null
+    LazyLoader {
+        active: root.edgeScreen !== null
+        Dashboard {
+            screen: root.edgeScreen
+            cpuUsage: mainBar.cpuUsage;  cpuTemp: mainBar.cpuTemp
+            gpuUsage: mainBar.gpuUsage;  gpuTemp: mainBar.gpuTemp
+            ramUsed:  mainBar.ramUsed
+            netDown:  mainBar.netDown;   netUp: mainBar.netUp
+            cpuHistory:     mainBar.cpuHistory
+            gpuHistory:     mainBar.gpuHistory
+            ramHistory:     mainBar.ramHistory
+            netDownHistory: mainBar.netDownHistory
+            netDownMax:     mainBar.netDownMax
+            player:        mainBar.activePlayer
+            trackPosition: mainBar.trackPosition
+            trackLength:   mainBar.trackLength
+            dndEnabled: root.dnd
+            onDndToggled: root.dnd = !root.dnd
+            onOverviewRequested: overview.toggle()
+        }
     }
 
     StatsOverlay {
