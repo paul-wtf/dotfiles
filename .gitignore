@@ -13,3 +13,6 @@ vfio/*.fd
 
 # Superpowers-Brainstorming: temporäre Mockups des Visual Companion
 .superpowers/
+
+# Compiled Qt shaders; nixos builds them (home/program-configs/linux/quickshell.nix).
+.config/quickshell/shaders/*.qsb
