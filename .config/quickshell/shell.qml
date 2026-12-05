@@ -30,7 +30,10 @@ ShellRoot {
         bodyMarkupSupported: true
         imageSupported: true
         actionsSupported: true
-        onNotification: (notification) => { notification.tracked = true }
+        // Tidal's "now playing" notifications are dropped; the OSD shows track changes.
+        onNotification: (notification) => {
+            notification.tracked = !/tidal/i.test(notification.appName + " " + notification.desktopEntry)
+        }
     }
 
     property bool dnd: false
@@ -87,6 +90,7 @@ ShellRoot {
 
     Osd {
         screen: mainBar.screen
+        trackQuiet: root.dnd || root.mainFullscreen
     }
 
     readonly property var edgeScreen: Quickshell.screens.find(s => s.name === "DP-3") ?? null

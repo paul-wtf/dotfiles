@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import QtQuick
 import QtQuick.Effects
@@ -39,17 +40,43 @@ PanelWindow {
     property bool shown: false
     // Binding the nodes reports their current state once; that is not a change.
     property bool armed: false
+    // Track changes stay silent like notifications (DND, fullscreen).
+    property bool trackQuiet: false
 
     PwObjectTracker { objects: [osd.sink, osd.source] }
 
     Timer { interval: 1500; running: true; onTriggered: osd.armed = true }
     Timer { id: hideTimer; interval: 1500; onTriggered: osd.shown = false }
 
-    function show() {
+    function show(ms) {
         if (!armed)
             return
         shown = true
+        hideTimer.interval = ms ?? 1500
         hideTimer.restart()
+    }
+
+    // ── Track change ─────────────────────────────────────────────────────────
+    readonly property var player: MediaPlayers.active
+    readonly property string trackKey: player ? (player.trackTitle ?? "") + "\n" + (player.trackArtist ?? "") : ""
+    property string trackTitle: ""
+    property string trackArtist: ""
+    property string trackArt: ""
+    // The player sends title, artist and cover one by one.
+    onTrackKeyChanged: trackSettle.restart()
+    Timer {
+        id: trackSettle
+        interval: 300
+        onTriggered: {
+            const p = osd.player
+            if (!p || !p.trackTitle || osd.trackQuiet || p.playbackState !== MprisPlaybackState.Playing)
+                return
+            osd.mode = "track"
+            osd.trackTitle = p.trackTitle
+            osd.trackArtist = p.trackArtist ?? ""
+            osd.trackArt = p.trackArtUrl ?? ""
+            osd.show(3500)
+        }
     }
 
     function showVolume() {
@@ -117,13 +144,14 @@ PanelWindow {
     mask: Region {}
 
     readonly property int pad: Theme.shadowEnabled ? 24 : 0
-    implicitWidth: 340 + pad
-    implicitHeight: 52 + pad
+    readonly property bool isTrack: mode === "track"
+    implicitWidth: (isTrack ? 400 : 340) + pad
+    implicitHeight: (isTrack ? 72 : 52) + pad
 
     Rectangle {
         anchors.centerIn: parent
-        width: 340
-        height: 52
+        width: osd.isTrack ? 400 : 340
+        height: osd.isTrack ? 72 : 52
         radius: Theme.notifRadius
         color: Theme.notifBg
         border.width: Theme.notifBorderWidth
@@ -138,12 +166,53 @@ PanelWindow {
         }
 
         RowLayout {
+            visible: osd.isTrack
+            anchors { fill: parent; leftMargin: 12; rightMargin: 16 }
+            spacing: 12
+
+            CoverArt {
+                Layout.preferredWidth: 48
+                Layout.preferredHeight: 48
+                radius: 8
+                visible: osd.trackArt !== ""
+                source: osd.trackArt
+                // Only quick skips while the OSD is up get the wave.
+                animated: osd.visible
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text {
+                    Layout.fillWidth: true
+                    text: osd.trackTitle
+                    color: Theme.clrText
+                    elide: Text.ElideRight
+                    font { pixelSize: 14; bold: true; family: "JetBrainsMono Nerd Font" }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: osd.trackArtist
+                    color: Theme.accent
+                    elide: Text.ElideRight
+                    font { pixelSize: 12; family: "JetBrainsMono Nerd Font" }
+                }
+            }
+            Text {
+                text: "󰝚"
+                color: Theme.accent
+                font { pixelSize: 20; family: "JetBrainsMono Nerd Font" }
+            }
+        }
+
+        RowLayout {
+            visible: !osd.isTrack
             anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
             spacing: 12
 
             Text {
                 text: osd.icon
-                color: osd.muted ? Theme.clrRed : Theme.clrSky
+                color: osd.muted ? Theme.clrRed : Theme.accent
                 font { pixelSize: 20; family: "JetBrainsMono Nerd Font" }
             }
 
@@ -170,7 +239,7 @@ PanelWindow {
                     width: parent.width * Math.max(osd.level, 0)
                     height: parent.height
                     radius: parent.radius
-                    color: osd.muted ? Theme.clrSubtext0 : Theme.clrSky
+                    color: osd.muted ? Theme.clrSubtext0 : Theme.accent
                     Behavior on width { NumberAnimation { duration: 80 } }
                 }
             }
