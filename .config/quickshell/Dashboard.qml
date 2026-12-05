@@ -12,7 +12,9 @@ PanelWindow {
     id: dash
 
     property string cpuUsage: "0";  property string cpuTemp: "0"
+    property string cpuClock: "";   property string cpuPower: ""
     property string gpuUsage: "0";  property string gpuTemp: "0"
+    property string gpuClock: "";   property string gpuPower: ""
     property string ramUsed:  "0.0"
     property string netDown:  "0K"; property string netUp: "0K"
     property var  cpuHistory:     []
@@ -22,7 +24,6 @@ PanelWindow {
     property real netDownMax:     1000
 
     property var  player: null
-    property real trackPosition: 0
     property real trackLength: 0
 
     property bool dndEnabled: false
@@ -58,6 +59,50 @@ PanelWindow {
 
     readonly property color cardColor: backdrop ? Qt.rgba(0, 0, 0, 0.32) : Theme.clrSurface0
     readonly property color cardPressed: backdrop ? Qt.rgba(1, 1, 1, 0.12) : Theme.clrSurface1
+
+    // Follows the cover while one is shown, changing along with its transition.
+    property color accent: backdrop && coverView.accentValid ? coverView.accent : Theme.accent
+    Behavior on accent { ColorAnimation { duration: 1500; easing.type: Easing.InOutQuad } }
+
+    // ── Playback position ─────────────────────────────────────────────────────
+    // Read from the player four times a second; after a seek the bar holds the
+    // target until the player reports a position near it.
+    property real position: 0
+    property real seekTarget: -1
+    function readPosition() {
+        position = player ? (player.position ?? 0) : 0
+        if (seekTarget >= 0 && Math.abs(position - seekTarget) < 2)
+            seekTarget = -1
+    }
+    onPlayerChanged: { seekTarget = -1; readPosition() }
+    Timer {
+        interval: 250
+        repeat: true
+        running: dash.player !== null && (dash.playing || dash.seekTarget >= 0)
+        onTriggered: dash.readPosition()
+    }
+    Timer { id: seekHold; interval: 1500; onTriggered: dash.seekTarget = -1 }
+    readonly property real shownPosition: seekTarget >= 0 ? seekTarget : position
+
+    function seekTo(s) {
+        if (!player) return
+        seekTarget = s
+        seekHold.restart()
+        player.position = s
+    }
+
+    function clockText(s) {
+        const mhz = parseFloat(s)
+        if (!(mhz > 0)) return ""
+        return mhz >= 1000 ? (mhz / 1000).toFixed(2) + " GHz" : Math.round(mhz) + " MHz"
+    }
+    function powerText(s) {
+        const w = parseFloat(s)
+        return isNaN(w) ? "" : Math.round(w) + " W"
+    }
+    function details(clock, power, temp) {
+        return [clockText(clock), powerText(power), temp + "°C"].filter(t => t !== "").join("  ·  ") + "  "
+    }
 
     // TIDAL covers in the size Radiant uses for each spot (160 for the backdrop),
     // so the crossfade's URL and the track's own compare equal.
@@ -118,10 +163,10 @@ PanelWindow {
         Layout.fillWidth: true
         Layout.fillHeight: true
         radius: 16
-        color: active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+        color: active ? Qt.rgba(dash.accent.r, dash.accent.g, dash.accent.b, 0.22)
              : tap.pressed ? dash.cardPressed : dash.cardColor
         border.width: active ? 1 : 0
-        border.color: Theme.accent
+        border.color: dash.accent
 
         ColumnLayout {
             anchors.centerIn: parent
@@ -129,7 +174,7 @@ PanelWindow {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: btn.icon
-                color: btn.active ? Theme.accent : Theme.clrText
+                color: btn.active ? dash.accent : Theme.clrText
                 font { family: dash.font; pixelSize: 30 }
             }
             Text {
@@ -172,6 +217,7 @@ PanelWindow {
                 lineColor: stat.tint
                 maxValue: stat.maxValue
                 showLabel: false
+                scrolling: true
             }
         }
     }
@@ -189,7 +235,7 @@ PanelWindow {
 
             Text {
                 text: Qt.formatTime(dash.now, "HH:mm")
-                color: Theme.accent
+                color: dash.accent
                 font { family: dash.font; pixelSize: 128; bold: true }
             }
             Text {
@@ -237,7 +283,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             radius: 8
-                            color: today ? Theme.accent : "transparent"
+                            color: today ? dash.accent : "transparent"
                             Text {
                                 anchors.centerIn: parent
                                 text: parent.inMonth ? parent.day : ""
@@ -264,8 +310,8 @@ PanelWindow {
                 rowSpacing: 14
                 columnSpacing: 14
 
-                StatCard { icon: "󰻠"; title: "CPU"; tint: Theme.clrGreen; value: dash.cpuUsage + "%"; detail: dash.cpuTemp + "°C  "; history: dash.cpuHistory }
-                StatCard { icon: "󰢮"; title: "GPU"; tint: Theme.clrTeal; value: dash.gpuUsage + "%"; detail: dash.gpuTemp + "°C  "; history: dash.gpuHistory }
+                StatCard { icon: "󰻠"; title: "CPU"; tint: Theme.clrGreen; value: dash.cpuUsage + "%"; detail: dash.details(dash.cpuClock, dash.cpuPower, dash.cpuTemp); history: dash.cpuHistory }
+                StatCard { icon: "󰢮"; title: "GPU"; tint: Theme.clrTeal; value: dash.gpuUsage + "%"; detail: dash.details(dash.gpuClock, dash.gpuPower, dash.gpuTemp); history: dash.gpuHistory }
                 StatCard { icon: "󰍛"; title: "RAM"; tint: Theme.clrMauve; value: dash.ramUsed + " GB"; detail: ""; history: dash.ramHistory; maxValue: 64 }
                 StatCard { icon: "󰈀"; title: "NET"; tint: Theme.clrBlue; value: "↓ " + dash.netDown; detail: "↑ " + dash.netUp + "  "; history: dash.netDownHistory; maxValue: dash.netDownMax }
             }
@@ -320,35 +366,70 @@ PanelWindow {
                         Layout.fillWidth: true
                         spacing: 4
 
-                        Text {
+                        Marquee {
                             Layout.fillWidth: true
                             text: dash.player?.trackTitle ?? ""
                             color: Theme.clrText
-                            elide: Text.ElideRight
                             font { family: dash.font; pixelSize: 26; bold: true }
                         }
                         Text {
                             Layout.fillWidth: true
                             text: dash.player?.trackArtist ?? ""
-                            color: Theme.accent
+                            color: dash.accent
                             elide: Text.ElideRight
                             font { family: dash.font; pixelSize: 18 }
                         }
                         RowLayout {
                             Layout.fillWidth: true
-                            Layout.topMargin: 8
+                            Layout.topMargin: 4
                             spacing: 10
-                            Text { text: dash.formatTime(dash.trackPosition); color: Theme.clrSubtext0; font { family: dash.font; pixelSize: 13 } }
-                            Rectangle {
+                            Text {
+                                text: dash.formatTime(scrub.dragging ? scrub.dragFrac * dash.trackLength : dash.shownPosition)
+                                color: Theme.clrSubtext0
+                                font { family: dash.font; pixelSize: 13 }
+                            }
+                            // Tap or drag to seek; the touch target is taller than the bar.
+                            Item {
+                                id: scrub
                                 Layout.fillWidth: true
-                                height: 6
-                                radius: 3
-                                color: Theme.clrSurface1
+                                Layout.preferredHeight: 32
+                                readonly property bool dragging: scrubArea.pressed
+                                property real dragFrac: 0
+                                readonly property real frac: dragging ? dragFrac
+                                    : dash.trackLength > 0 ? Math.min(dash.shownPosition / dash.trackLength, 1) : 0
+
                                 Rectangle {
-                                    width: parent.width * (dash.trackLength > 0 ? Math.min(dash.trackPosition / dash.trackLength, 1) : 0)
-                                    height: parent.height
-                                    radius: 3
-                                    color: Theme.accent
+                                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+                                    height: scrub.dragging ? 10 : 6
+                                    radius: height / 2
+                                    color: Theme.clrSurface1
+                                    Behavior on height { NumberAnimation { duration: 120 } }
+                                    Rectangle {
+                                        width: parent.width * scrub.frac
+                                        height: parent.height
+                                        radius: parent.radius
+                                        color: dash.accent
+                                    }
+                                }
+                                Rectangle {
+                                    width: scrub.dragging ? 20 : 12
+                                    height: width
+                                    radius: width / 2
+                                    x: scrub.width * scrub.frac - width / 2
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: dash.accent
+                                    visible: dash.trackLength > 0
+                                    Behavior on width { NumberAnimation { duration: 120 } }
+                                }
+                                MouseArea {
+                                    id: scrubArea
+                                    anchors.fill: parent
+                                    enabled: !!dash.player && dash.trackLength > 0
+                                    preventStealing: true
+                                    function fracAt(x) { return Math.max(0, Math.min(1, x / width)) }
+                                    onPressed: m => scrub.dragFrac = fracAt(m.x)
+                                    onPositionChanged: m => scrub.dragFrac = fracAt(m.x)
+                                    onReleased: dash.seekTo(scrub.dragFrac * dash.trackLength)
                                 }
                             }
                             Text { text: dash.formatTime(dash.trackLength); color: Theme.clrSubtext0; font { family: dash.font; pixelSize: 13 } }
@@ -370,7 +451,7 @@ PanelWindow {
                                 width: index === 1 ? 84 : 68
                                 height: width
                                 radius: width / 2
-                                color: index === 1 ? Theme.accent : (ctl.pressed ? dash.cardPressed : "transparent")
+                                color: index === 1 ? dash.accent : (ctl.pressed ? dash.cardPressed : "transparent")
                                 Text {
                                     anchors.centerIn: parent
                                     text: parent.modelData.icon
