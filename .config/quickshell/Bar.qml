@@ -631,54 +631,12 @@ PanelWindow {
                 }
 
                 // Scrolling title (klick öffnet Overlay)
-                Item {
-                    id: titleClip
+                Marquee {
                     implicitWidth: 180
-                    implicitHeight: scrollText.implicitHeight
-                    clip: true
                     Layout.alignment: Qt.AlignVCenter
-
-                    Text {
-                        id: scrollText
-                        text:  bar.songText
-                        color: Theme.clrText
-                        font   { family: "JetBrainsMono Nerd Font"; pixelSize: 12 }
-
-                        onTextChanged: {
-                            scrollText.x = 0
-                            marquee.stop()
-                            marqueeDelay.restart()
-                        }
-                        Component.onCompleted: marqueeDelay.restart()
-                    }
-
-                    Timer {
-                        id: marqueeDelay
-                        interval: 100
-                        onTriggered: {
-                            if (scrollText.implicitWidth > titleClip.implicitWidth)
-                                marquee.restart()
-                        }
-                    }
-
-                    SequentialAnimation {
-                        id: marquee
-                        loops: Animation.Infinite
-                        PauseAnimation   { duration: 2000 }
-                        NumberAnimation  {
-                            target: scrollText; property: "x"
-                            to: -(scrollText.implicitWidth - titleClip.implicitWidth)
-                            duration: Math.max(0, scrollText.implicitWidth - titleClip.implicitWidth) * 22
-                            easing.type: Easing.Linear
-                        }
-                        PauseAnimation   { duration: 1500 }
-                        NumberAnimation  {
-                            target: scrollText; property: "x"
-                            to: 0
-                            duration: Math.max(0, scrollText.implicitWidth - titleClip.implicitWidth) * 22
-                            easing.type: Easing.InOutCubic
-                        }
-                    }
+                    text:  bar.songText
+                    color: Theme.clrText
+                    font   { family: "JetBrainsMono Nerd Font"; pixelSize: 12 }
 
                     MouseArea {
                         anchors.fill: parent

@@ -95,7 +95,9 @@ ShellRoot {
         Dashboard {
             screen: root.edgeScreen
             cpuUsage: mainBar.cpuUsage;  cpuTemp: mainBar.cpuTemp
+            cpuClock: mainBar.cpuClock;  cpuPower: mainBar.cpuPower
             gpuUsage: mainBar.gpuUsage;  gpuTemp: mainBar.gpuTemp
+            gpuClock: mainBar.gpuClock;  gpuPower: mainBar.gpuPower
             ramUsed:  mainBar.ramUsed
             netDown:  mainBar.netDown;   netUp: mainBar.netUp
             cpuHistory:     mainBar.cpuHistory
@@ -104,7 +106,6 @@ ShellRoot {
             netDownHistory: mainBar.netDownHistory
             netDownMax:     mainBar.netDownMax
             player:        mainBar.activePlayer
-            trackPosition: mainBar.trackPosition
             trackLength:   mainBar.trackLength
             dndEnabled: root.dnd
             onDndToggled: root.dnd = !root.dnd
