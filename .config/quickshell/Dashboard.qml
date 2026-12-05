@@ -46,7 +46,7 @@ PanelWindow {
     readonly property string artUrl: player?.trackArtUrl ?? ""
     property bool backdrop: false
     onArtUrlChanged: syncBackdrop()
-    Component.onCompleted: syncBackdrop()
+    Component.onCompleted: { syncBackdrop(); titleSettle.restart() }
     function syncBackdrop() {
         if (artUrl !== "") {
             backdropOff.stop()
@@ -74,7 +74,6 @@ PanelWindow {
         if (seekTarget >= 0 && Math.abs(position - seekTarget) < 2)
             seekTarget = -1
     }
-    onPlayerChanged: { seekTarget = -1; readPosition() }
     Timer {
         interval: 250
         repeat: true
@@ -130,6 +129,104 @@ PanelWindow {
             dash.crossfadeSeen = x.at
             coverView.preempt(dash.tidalArt(x.coverUrl, 640), x.at, x.spanMs)
             backdropView.preempt(dash.tidalArt(x.coverUrl, 160), x.at + x.spanMs)
+            if (x.title)
+                dash.announce(x.title, x.artist ?? "", x.at + x.spanMs / 2, x.at + x.spanMs + 2000)
+        }
+    }
+
+    // ── Title and artist ──────────────────────────────────────────────────────
+    // They fade over to the next track halfway through TIDAL's crossfade, as the
+    // cover's pulse goes out, and on any other track change. When the player
+    // reaches the announced track, its own names take over without a second
+    // fade; if it has not 2 s after the crossfade, they fade back.
+    readonly property string playerTitle: player?.trackTitle ?? ""
+    readonly property string playerArtist: player?.trackArtist ?? ""
+    property string shownTitle: ""
+    property string shownArtist: ""
+    property var early: null
+    property bool earlyShown: false
+
+    // Versions and features are bracketed differently by TIDAL and the player.
+    function sameTrack(a, b) {
+        const norm = s => s.toLowerCase().replace(/\s*[(\[][^)\]]*[)\]]/g, "").trim()
+        return norm(a) === norm(b)
+    }
+
+    function announce(title, artist, showAtMs, dropAtMs) {
+        early = { title: title, artist: artist }
+        earlyShown = false
+        earlyShow.interval = Math.max(0, showAtMs - Date.now())
+        earlyShow.restart()
+        earlyDrop.interval = Math.max(0, dropAtMs - Date.now())
+        earlyDrop.restart()
+    }
+    function forgetEarly() {
+        early = null
+        earlyShown = false
+        earlyShow.stop()
+        earlyDrop.stop()
+    }
+    Timer {
+        id: earlyShow
+        onTriggered: if (dash.early) { dash.earlyShown = true; dash.retitle(dash.early.title, dash.early.artist, true) }
+    }
+    Timer {
+        id: earlyDrop
+        onTriggered: { dash.forgetEarly(); dash.retitle(dash.playerTitle, dash.playerArtist, true) }
+    }
+
+    // The player may send title and artist separately.
+    onPlayerTitleChanged: titleSettle.restart()
+    onPlayerArtistChanged: titleSettle.restart()
+    onPlayerChanged: {
+        seekTarget = -1
+        readPosition()
+        forgetEarly()
+        titleSettle.restart()
+    }
+    Timer {
+        id: titleSettle
+        interval: 100
+        onTriggered: {
+            const arrived = dash.early && dash.earlyShown && dash.sameTrack(dash.playerTitle, dash.early.title)
+            dash.forgetEarly()
+            dash.retitle(dash.playerTitle, dash.playerArtist, !arrived && dash.shownTitle !== "")
+        }
+    }
+
+    property string nextTitle: ""
+    property string nextArtist: ""
+    function retitle(title, artist, animate) {
+        if (title === shownTitle && artist === shownArtist && !textSwap.running)
+            return
+        nextTitle = title
+        nextArtist = artist
+        if (!animate) {
+            textSwap.stop()
+            trackInfo.opacity = 1
+            trackInfo.shift = 0
+            shownTitle = title
+            shownArtist = artist
+            return
+        }
+        textSwap.restart()
+    }
+    SequentialAnimation {
+        id: textSwap
+        ParallelAnimation {
+            NumberAnimation { target: trackInfo; property: "opacity"; to: 0; duration: 220; easing.type: Easing.InQuad }
+            NumberAnimation { target: trackInfo; property: "shift"; to: -10; duration: 220; easing.type: Easing.InQuad }
+        }
+        ScriptAction {
+            script: {
+                dash.shownTitle = dash.nextTitle
+                dash.shownArtist = dash.nextArtist
+                trackInfo.shift = 10
+            }
+        }
+        ParallelAnimation {
+            NumberAnimation { target: trackInfo; property: "opacity"; to: 1; duration: 420; easing.type: Easing.OutCubic }
+            NumberAnimation { target: trackInfo; property: "shift"; to: 0; duration: 420; easing.type: Easing.OutCubic }
         }
     }
 
@@ -366,18 +463,26 @@ PanelWindow {
                         Layout.fillWidth: true
                         spacing: 4
 
-                        Marquee {
+                        ColumnLayout {
+                            id: trackInfo
                             Layout.fillWidth: true
-                            text: dash.player?.trackTitle ?? ""
-                            color: Theme.clrText
-                            font { family: dash.font; pixelSize: 26; bold: true }
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: dash.player?.trackArtist ?? ""
-                            color: dash.accent
-                            elide: Text.ElideRight
-                            font { family: dash.font; pixelSize: 18 }
+                            spacing: 4
+                            property real shift: 0
+                            transform: Translate { y: trackInfo.shift }
+
+                            Marquee {
+                                Layout.fillWidth: true
+                                text: dash.shownTitle
+                                color: Theme.clrText
+                                font { family: dash.font; pixelSize: 26; bold: true }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: dash.shownArtist
+                                color: dash.accent
+                                elide: Text.ElideRight
+                                font { family: dash.font; pixelSize: 18 }
+                            }
                         }
                         RowLayout {
                             Layout.fillWidth: true
