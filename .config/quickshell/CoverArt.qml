@@ -13,6 +13,10 @@ Item {
 
     property url source: ""
     property real radius: 12
+    // Off: a new cover replaces the old one once loaded, without the wave.
+    // Read when the cover changes, not when it has loaded.
+    property bool animated: true
+    property bool swapAnimated: true
     readonly property real defaultSpanS: 3   // coverTransitionSecs
     readonly property real landTimeoutS: 2   // LAND_TIMEOUT_S
 
@@ -60,6 +64,7 @@ Item {
     }
 
     function load(url) {
+        swapAnimated = animated
         if (spare.source == url && spare.status === Image.Ready)
             startSwap()
         else
@@ -113,6 +118,8 @@ Item {
         pulse = 0
         pulseAge = -1
         swapping = true
+        if (!swapAnimated)
+            finishSwap()
     }
     function finishSwap() {
         swapping = false

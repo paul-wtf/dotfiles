@@ -61,6 +61,9 @@ PanelWindow {
     Connections {
         target: root.notifServer
         function onNotification(notification) {
+            // The server's own handler runs first and leaves dropped ones untracked.
+            if (!notification.tracked)
+                return
             if (root.suppressed && notification.urgency !== NotificationUrgency.Critical)
                 return
             root.popups = [notification].concat(root.popups)
