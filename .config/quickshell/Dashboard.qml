@@ -21,7 +21,9 @@ PanelWindow {
     property var  gpuHistory:     []
     property var  ramHistory:     []
     property var  netDownHistory: []
-    property real netDownMax:     1000
+    property var  netUpHistory:   []
+    // Down and up share one scale.
+    readonly property real netMax: Math.max(1, ...netDownHistory, ...netUpHistory) * 1.2
 
     property var  player: null
     property real trackLength: 0
@@ -292,6 +294,9 @@ PanelWindow {
         property string detail
         property color tint
         property var history: []
+        // An optional second series on the same scale, e.g. upload under download.
+        property var history2: []
+        property color tint2
         property real maxValue: 100
 
         Layout.fillWidth: true
@@ -304,17 +309,29 @@ PanelWindow {
                 Layout.fillWidth: true
                 Text { text: stat.icon + "  " + stat.title; color: stat.tint; font { family: dash.font; pixelSize: 15; bold: true } }
                 Item { Layout.fillWidth: true }
-                Text { text: stat.detail; color: Theme.clrSubtext0; font { family: dash.font; pixelSize: 14 } }
+                Text { text: stat.detail; color: stat.history2.length ? stat.tint2 : Theme.clrSubtext0; font { family: dash.font; pixelSize: 14 } }
                 Text { text: stat.value; color: Theme.clrText; font { family: dash.font; pixelSize: 22; bold: true } }
             }
-            MiniGraph {
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                history: stat.history
-                lineColor: stat.tint
-                maxValue: stat.maxValue
-                showLabel: false
-                scrolling: true
+                MiniGraph {
+                    anchors.fill: parent
+                    history: stat.history
+                    lineColor: stat.tint
+                    maxValue: stat.maxValue
+                    showLabel: false
+                    scrolling: true
+                }
+                MiniGraph {
+                    anchors.fill: parent
+                    visible: stat.history2.length > 0
+                    history: stat.history2
+                    lineColor: stat.tint2
+                    maxValue: stat.maxValue
+                    showLabel: false
+                    scrolling: true
+                }
             }
         }
     }
@@ -410,7 +427,8 @@ PanelWindow {
                 StatCard { icon: "󰻠"; title: "CPU"; tint: Theme.clrGreen; value: dash.cpuUsage + "%"; detail: dash.details(dash.cpuClock, dash.cpuPower, dash.cpuTemp); history: dash.cpuHistory }
                 StatCard { icon: "󰢮"; title: "GPU"; tint: Theme.clrTeal; value: dash.gpuUsage + "%"; detail: dash.details(dash.gpuClock, dash.gpuPower, dash.gpuTemp); history: dash.gpuHistory }
                 StatCard { icon: "󰍛"; title: "RAM"; tint: Theme.clrMauve; value: dash.ramUsed + " GB"; detail: ""; history: dash.ramHistory; maxValue: 64 }
-                StatCard { icon: "󰈀"; title: "NET"; tint: Theme.clrBlue; value: "↓ " + dash.netDown; detail: "↑ " + dash.netUp + "  "; history: dash.netDownHistory; maxValue: dash.netDownMax }
+                StatCard { icon: "󰈀"; title: "NET"; tint: Theme.clrBlue; value: "↓ " + dash.netDown; detail: "↑ " + dash.netUp + "  "; history: dash.netDownHistory; maxValue: dash.netMax
+                           history2: dash.netUpHistory; tint2: Theme.clrPeach }
             }
 
             RowLayout {

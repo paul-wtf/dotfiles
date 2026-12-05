@@ -177,6 +177,7 @@ PanelWindow {
     property var  gpuHistory:      []
     property var  ramHistory:      []
     property var  netDownHistory:  []
+    property var  netUpHistory:    []
 
     property real netDownMax: {
         if (netDownHistory.length === 0) return 1000
@@ -345,6 +346,7 @@ PanelWindow {
                     bar.netDown = parts[0]
                     bar.netUp   = parts[1]
                     bar.netDownHistory = bar.appendHistory(bar.netDownHistory, bar.parseNetKB(parts[0]))
+                    bar.netUpHistory   = bar.appendHistory(bar.netUpHistory,   bar.parseNetKB(parts[1]))
                 }
             }
         }

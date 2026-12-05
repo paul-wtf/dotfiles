@@ -104,7 +104,7 @@ ShellRoot {
             gpuHistory:     mainBar.gpuHistory
             ramHistory:     mainBar.ramHistory
             netDownHistory: mainBar.netDownHistory
-            netDownMax:     mainBar.netDownMax
+            netUpHistory:   mainBar.netUpHistory
             player:        mainBar.activePlayer
             trackLength:   mainBar.trackLength
             dndEnabled: root.dnd
