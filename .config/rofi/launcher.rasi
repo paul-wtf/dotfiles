@@ -1,0 +1,58 @@
+@import "~/.local/state/quickshell/rofi-theme.rasi"
+
+mainbox {
+    children:         [ inputbar, message, listview, footer ];
+}
+
+inputbar {
+    children:         [ textbox-search, entry ];
+}
+
+textbox-search {
+    str:              "󰍉";
+    expand:           false;
+    font:             "JetBrainsMono Nerd Font 17";
+    text-color:       @accent;
+    vertical-align:   0.5;
+}
+
+entry {
+    placeholder:      "Search or calculate …";
+}
+
+footer {
+    orientation:      horizontal;
+    expand:           false;
+    children:         [ mode-switcher, textbox-hint ];
+    padding:          10px 14px;
+    spacing:          12px;
+    background-color: @footer-bg;
+    border:           1px 0px 0px 0px;
+    border-color:     @line;
+}
+
+mode-switcher {
+    expand:           false;
+    spacing:          6px;
+}
+
+button {
+    expand:           false;
+    padding:          5px 14px;
+    border-radius:    8px;
+    font:             "JetBrainsMono Nerd Font 10";
+    text-color:       @fg-muted;
+}
+
+button selected {
+    background-color: @accent;
+    text-color:       @accent-fg;
+}
+
+textbox-hint {
+    str:              "⌃⇥ Switch tab   ↵ Open";
+    font:             "JetBrainsMono Nerd Font 10";
+    text-color:       @fg-muted;
+    horizontal-align: 1;
+    vertical-align:   0.5;
+}
