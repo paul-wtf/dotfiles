@@ -1,0 +1,103 @@
+* {
+    font:             "JetBrainsMono Nerd Font 12";
+    background-color: transparent;
+    text-color:       @fg;
+}
+
+window {
+    width:            680px;
+    location:         center;
+    anchor:           center;
+    background-color: @bg;
+    border:           @border-width;
+    border-color:     @border-color;
+    border-radius:    @radius;
+    padding:          0px;
+}
+
+mainbox {
+    children:         [ inputbar, message, listview ];
+    spacing:          0px;
+}
+
+inputbar {
+    children:         [ prompt, entry ];
+    padding:          18px 22px;
+    spacing:          14px;
+    border:           0px 0px 1px 0px;
+    border-color:     @line;
+}
+
+prompt {
+    font:             "JetBrainsMono Nerd Font 15";
+    text-color:       @accent;
+    vertical-align:   0.5;
+}
+
+entry {
+    font:              "JetBrainsMono Nerd Font 15";
+    placeholder:       "Search …";
+    placeholder-color: @fg-muted;
+    cursor-color:      @accent;
+    vertical-align:    0.5;
+}
+
+message {
+    padding:          12px 22px;
+    border:           0px 0px 1px 0px;
+    border-color:     @line;
+}
+
+textbox {
+    text-color:       @fg-dim;
+}
+
+listview {
+    lines:            7;
+    columns:          1;
+    padding:          10px;
+    spacing:          2px;
+    scrollbar:        false;
+    fixed-height:     true;
+}
+
+element {
+    padding:          9px 12px;
+    spacing:          14px;
+    border-radius:    @radius-element;
+}
+
+element normal.normal,
+element alternate.normal {
+    background-color: transparent;
+    text-color:       @fg;
+}
+
+element normal.active,
+element alternate.active {
+    background-color: transparent;
+    text-color:       @accent;
+}
+
+element normal.urgent,
+element alternate.urgent {
+    background-color: transparent;
+    text-color:       @urgent;
+}
+
+element selected.normal,
+element selected.active,
+element selected.urgent {
+    background-color: @selected-bg;
+    text-color:       @selected-fg;
+}
+
+element-icon {
+    size:             30px;
+    vertical-align:   0.5;
+}
+
+element-text {
+    vertical-align:   0.5;
+    text-color:       inherit;
+}

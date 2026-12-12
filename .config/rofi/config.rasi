@@ -2,9 +2,20 @@ configuration {
     modi:           "drun,run";
     show-icons:     true;
     icon-theme:     "Papirus-Dark";
-    drun-display-format: "{name}";
+    drun-display-format: "{name}[<span size='small' alpha='50%'>   {generic}</span>]";
+    combi-display-format: "{text}";
+    window-format:  "{t}";
     display-drun:   "";
     display-run:    "";
+    display-combi:  "Apps";
+    display-window: "Windows";
+    display-emoji:  "Emoji";
+    matching:       "fuzzy";
+    sort:           true;
+    sorting-method: "fzf";
+    hover-select:   true;
+    me-select-entry: "";
+    me-accept-entry: [ MousePrimary ];
     terminal:       "kitty";
     font:           "JetBrainsMono Nerd Font 13";
 }
