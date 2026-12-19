@@ -49,6 +49,12 @@ PanelWindow {
     property string netUp:     "0K"
     property string clockTime:   Qt.formatTime(new Date(), "hh:mm")
     property string windowTitle: ""
+    property string windowClass: ""
+    readonly property string windowIcon: {
+        if (!edgeMode || windowClass.length === 0) return ""
+        const entry = DesktopEntries.heuristicLookup(windowClass)
+        return Quickshell.iconPath(entry?.icon ?? "", true)
+    }
 
     // ── Host ─────────────────────────────────────────────────────────────────
     // Auf dem Laptop wird die Media-Island ausgeblendet (zu wenig Platz).
@@ -386,11 +392,15 @@ PanelWindow {
     // ── Active window title ───────────────────────────────────────────────────
     Process {
         id: winTitleProc
-        command: ["sh", "-c", "hyprctl activewindow -j | jq -r '.title // empty'"]
+        command: ["sh", "-c", "hyprctl activewindow -j | jq -r '[.class // \"\", .title // \"\"] | join(\"\\t\")'"]
         running: true
         stdout: SplitParser {
             splitMarker: "\n"
-            onRead: d => { bar.windowTitle = d.trim() }
+            onRead: d => {
+                const tab = d.indexOf("\t")
+                bar.windowClass = d.substring(0, tab).trim()
+                bar.windowTitle = d.substring(tab + 1).trim()
+            }
         }
     }
 
@@ -601,7 +611,13 @@ PanelWindow {
                 id: winRow
                 anchors.centerIn: parent
                 spacing: 6
+                IconImage {
+                    visible: bar.windowIcon.length > 0
+                    source: bar.windowIcon
+                    implicitWidth: 16; implicitHeight: 16
+                }
                 Text {
+                    visible: bar.windowIcon.length === 0
                     text:  "󰖯"
                     color: Theme.statIcon(Theme.clrBlue)
                     font   { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
