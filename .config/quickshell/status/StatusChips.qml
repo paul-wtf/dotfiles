@@ -71,7 +71,7 @@ Row {
             onClicked: Quickshell.execDetached(["xdg-open", "https://hetrixtools.com/dashboard/uptime-monitors/"])
         },
         StatusSource {
-            active: ServerState.down.length === 0 && ServerState.unknown
+            active: ServerState.unknown
             icon: "󰒍"
             text: "Uptime unknown"
             tone: "neutral"

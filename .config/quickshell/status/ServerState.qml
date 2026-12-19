@@ -31,10 +31,11 @@ Singleton {
                 try {
                     const s = JSON.parse(d)
                     root.keys = s.keys ?? 0
-                    if ((s.failed ?? 0) === 0) {
+                    const complete = (s.failed ?? 0) === 0
+                    if (complete || root.unknown)
                         root.down = s.down ?? []
+                    if (complete)
                         root.lastFullSuccess = Date.now()
-                    }
                 } catch (e) {}
             }
         }

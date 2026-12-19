@@ -105,9 +105,11 @@ assert_eq "$(keyring)" '{"keys":2,"failed":0,"down":["web-2","db-1","db-2"]}' \
     "hetrix: default command reads secret lines from stdout, not attributes from stderr"
 assert_eq "$(FAKE_SECRET_SERVICE=hetrixtools-selftest HETRIX_SERVICE=hetrixtools-selftest keyring)" \
     '{"keys":2,"failed":0,"down":["web-2","db-1","db-2"]}' "hetrix: HETRIX_SERVICE selects the keyring items"
+assert_eq "$(FAKE_SECRET_HANG=1 HETRIX_KEYRING_TIMEOUT=1 keyring)" '{"keys":0,"failed":0,"down":[]}' \
+    "hetrix: secret-tool waiting on an unlock prompt times out"
 assert_eq "$(HETRIX_SERVICE=other keyring)" '{"keys":0,"failed":0,"down":[]}' "hetrix: no item for the service"
 mkdir -p "$tmp/no-secret-tool"
-for tool in bash jq sed cat; do
+for tool in bash jq sed cat timeout; do
     ln -s "$(command -v $tool)" "$tmp/no-secret-tool/$tool"
 done
 assert_eq "$(PATH="$tmp/no-secret-tool" run_json bash "$scripts/hetrix-status.sh" 2>&1)" \
