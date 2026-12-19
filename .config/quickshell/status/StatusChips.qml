@@ -5,7 +5,15 @@ Row {
     id: chips
 
     property real maxWidth: Infinity
-    property list<StatusSource> sources
+    property list<StatusSource> sources: [
+        StatusSource {
+            active: MicState.muted
+            icon: "󰍭"
+            text: "Mic muted"
+            tone: "alert"
+            onClicked: MicState.sourceMuted ? MicState.unmuteSource() : MicState.rodeMicReset()
+        }
+    ]
 
     readonly property real chipCap: {
         const naturals = []
