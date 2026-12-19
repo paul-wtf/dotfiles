@@ -1,3 +1,4 @@
+import Quickshell
 import QtQuick
 import qs
 
@@ -49,6 +50,52 @@ Row {
             icon: "󰄬"
             text: "Clip saved"
             tone: "info"
+        },
+        StatusSource {
+            active: NixosState.reboot
+            icon: "󰜉"
+            text: "Reboot pending"
+            tone: "system"
+        },
+        StatusSource {
+            active: NixosState.ageDays > 14
+            icon: "󱄅"
+            text: "nixpkgs " + NixosState.ageDays + "d"
+            tone: "system"
+        },
+        StatusSource {
+            active: ServerState.down.length > 0
+            icon: "󰒍"
+            text: ServerState.down.length === 1 ? ServerState.down[0] + " down" : ServerState.down.length + " monitors down"
+            tone: "alert"
+            onClicked: Quickshell.execDetached(["xdg-open", "https://hetrixtools.com/dashboard/uptime-monitors/"])
+        },
+        StatusSource {
+            active: ServerState.down.length === 0 && ServerState.unknown
+            icon: "󰒍"
+            text: "Uptime unknown"
+            tone: "neutral"
+        },
+        StatusSource {
+            readonly property var dev: BatteryState.low[0]
+            active: dev !== undefined
+            icon: dev?.kind === "mouse" ? "󰍽" : "󰁺"
+            text: dev ? dev.label + " " + dev.percent + "%" : ""
+            tone: "warn"
+        },
+        StatusSource {
+            readonly property var dev: BatteryState.low[1]
+            active: dev !== undefined
+            icon: dev?.kind === "mouse" ? "󰍽" : "󰁺"
+            text: dev ? dev.label + " " + dev.percent + "%" : ""
+            tone: "warn"
+        },
+        StatusSource {
+            readonly property var dev: BatteryState.low[2]
+            active: dev !== undefined
+            icon: dev?.kind === "mouse" ? "󰍽" : "󰁺"
+            text: dev ? dev.label + " " + dev.percent + "%" : ""
+            tone: "warn"
         }
     ]
 
