@@ -475,7 +475,7 @@ PanelWindow {
                 // ── Klassische Pills (Mocha / Liquidglass) ────────────────────
                 Row {
                     spacing: 4
-                    visible: !Theme.zen
+                    visible: !Theme.zen && !bar.edgeMode
                     Layout.alignment: Qt.AlignVCenter
 
                     Repeater {
@@ -505,7 +505,7 @@ PanelWindow {
 
                 // ── Zen: Capsule mit gleitendem Teal-Indikator ────────────────
                 Rectangle {
-                    visible: Theme.zen
+                    visible: Theme.zen && !bar.edgeMode
                     Layout.alignment: Qt.AlignVCenter
                     // implicit*, nicht width/height: das RowLayout layoutet nach
                     // impliziter Groesse und wuerde explizite Masse auf 0 druecken.
@@ -560,6 +560,13 @@ PanelWindow {
                             }
                         }
                     }
+                }
+
+                WorkspaceDots {
+                    visible: bar.edgeMode
+                    Layout.alignment: Qt.AlignVCenter
+                    // the zen frame overlay covers the first frameThickness px of the island
+                    Layout.leftMargin: Theme.zen ? Theme.frameThickness - 6 : 0
                 }
 
                 // Side panel toggle
