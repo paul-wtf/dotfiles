@@ -97,6 +97,13 @@ Row {
             icon: dev?.kind === "mouse" ? "󰍽" : "󰁺"
             text: dev ? dev.label + " " + dev.percent + "%" : ""
             tone: "warn"
+        },
+        StatusSource {
+            active: Awake.on
+            icon: "󰅶"
+            text: Awake.until > 0 ? "Awake · " + Awake.remaining : "Awake"
+            tone: "neutral"
+            onClicked: Awake.off()
         }
     ]
 
