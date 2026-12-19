@@ -37,7 +37,7 @@ Singleton {
                         next.push({
                             name: dev.name,
                             kind: kind,
-                            label: kind.length > 0 ? kind.charAt(0).toUpperCase() + kind.slice(1) : dev.name,
+                            label: kind === "mouse" ? "Mouse" : dev.name,
                             percent: dev.percent
                         })
                     }
