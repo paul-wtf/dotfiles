@@ -1,0 +1,1 @@
+{"monitors":[{"id":"ccccccccccccccccccccccccccccccc1","name":"-n","type":"ping","target":"dash.example.net","uptime_status":"down","monitor_status":"active"}],"meta":{"total":1,"total_filtered":1,"returned":1,"pagination":{"current":1,"last":1,"previous":null,"next":null}}}

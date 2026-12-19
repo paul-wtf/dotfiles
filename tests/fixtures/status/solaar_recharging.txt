@@ -1,0 +1,19 @@
+solaar version 1.1.20
+
+Lightspeed Receiver
+  Device path  : /dev/hidraw10
+  USB id       : 046d:C54D
+  Has 1 paired device(s) out of a maximum of 2.
+
+  1: PRO X 2
+     Device path  : /dev/hidraw14
+     Codename     : PRO X 2
+     Kind         : mouse
+     Protocol     : HID++ 4.2
+     Supports 33 HID++ 2.0 features:
+         3: DEVICE NAME            {0005} V5
+            Name: PRO X 2
+            Kind: mouse
+        10: BATTERY STATUS         {1004} V0
+            Battery: 80%, BatteryStatus.RECHARGING.
+     Battery: 80%, BatteryStatus.RECHARGING.

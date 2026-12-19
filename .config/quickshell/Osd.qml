@@ -6,6 +6,7 @@ import Quickshell.Services.Pipewire
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
+import qs.status
 
 PanelWindow {
     id: osd
@@ -81,6 +82,7 @@ PanelWindow {
                 osd.rodeLevels = s.levels ?? {}
                 osd.rodeMutes = s.mutes ?? {}
             } catch (e) {}
+            MicState.rodeMicMuted = osd.rodeMutes[0] ?? false
             osd.rodeStateLoaded = true
             osd.rodeSinkNodes.forEach(n => osd.applyRode(n))
         }
@@ -90,6 +92,15 @@ PanelWindow {
         id: rodeSave
         interval: 1000
         onTriggered: rodeState.setText(JSON.stringify({ levels: osd.rodeLevels, mutes: osd.rodeMutes }) + "\n")
+    }
+
+    Connections {
+        target: MicState
+        function onRodeMicReset() {
+            osd.rodeMutes[0] = false
+            MicState.rodeMicMuted = false
+            rodeSave.restart()
+        }
     }
 
     property string mode: "volume"
@@ -181,6 +192,8 @@ PanelWindow {
             if (node)
                 applyRode(node)
         }
+        if (ch === 0)
+            MicState.rodeMicMuted = rodeMutes[0] ?? false
         rodeSave.restart()
 
         mode = "rode"

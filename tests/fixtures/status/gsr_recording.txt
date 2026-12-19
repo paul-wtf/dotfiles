@@ -1,0 +1,1 @@
+4600 /nix/store/aaaa-gpu-screen-recorder-6.2.3/bin/.wrapped/gpu-screen-recorder -w HDMI-A-1 -c mp4 -f 60 -q ultra -a device:default_input -o /home/x/Videos/rec.mp4

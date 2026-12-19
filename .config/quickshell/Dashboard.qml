@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
+import qs.status
 
 // Full-screen dashboard for the XENEON EDGE touch strip (2560x720). It sits on
 // the bottom layer, so a window moved to that workspace still covers it.
@@ -438,6 +439,7 @@ PanelWindow {
                 spacing: 14
 
                 TouchButton { icon: "󰂛"; label: "DND"; active: dash.dndEnabled; onTapped: dash.dndToggled() }
+                TouchButton { icon: "󰅶"; label: "Awake"; active: Awake.on; onTapped: Awake.toggle() }
                 TouchButton { icon: "󰸉"; label: "Theme"; onTapped: Theme.toggle() }
                 TouchButton { icon: "󰹑"; label: "Screenshot"; onTapped: dash.run("screenshot save") }
                 TouchButton { icon: "󰕰"; label: "Overview"; onTapped: dash.overviewRequested() }

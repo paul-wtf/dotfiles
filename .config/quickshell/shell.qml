@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import Quickshell.Io
 import QtQuick
+import qs.status
 
 ShellRoot {
     id: root
@@ -45,6 +46,13 @@ ShellRoot {
         function setDnd(on: bool): void { root.dnd = on }
     }
 
+    // qs ipc call awake toggle   /   qs ipc call awake forMinutes 90
+    IpcHandler {
+        target: "awake"
+        function toggle(): void { Awake.toggle() }
+        function forMinutes(n: int): void { Awake.forMinutes(n) }
+    }
+
     Binding { target: Theme; property: "fullscreenActive"; value: root.mainFullscreen }
 
     // ── Theme-Umschaltung via IPC ───────────────────────────────────────────────
@@ -65,6 +73,7 @@ ShellRoot {
     Bar {
         id: mainBar
         visible: !root.mainFullscreen
+        edgeMode: root.edgeScreen !== null && !mainBar.isLaptop
         onPanelToggled: root.sidePanelOpen = !root.sidePanelOpen
         onStatsToggled: root.statsOpen     = !root.statsOpen
         onMusicToggled: root.musicOpen     = !root.musicOpen

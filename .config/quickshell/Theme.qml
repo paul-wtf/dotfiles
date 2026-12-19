@@ -127,6 +127,15 @@ Singleton {
     // ── Zen: Farbdisziplin ────────────────────────────────────────────
     // Statt Regenbogen-Stats: Icons teal, Uhr sky, kritisches rot — sonst nichts.
     function statIcon(fallback) { return zen ? clrTeal : fallback }
+    function toneColor(tone) {
+        switch (tone) {
+        case "alert":  return clrRed
+        case "warn":   return clrPeach
+        case "info":   return clrBlue
+        case "system": return clrMauve
+        default:       return accent
+        }
+    }
     readonly property color clockColor: zen ? clrSky  : clrPink
     readonly property color wsActiveBg: zen ? clrTeal : clrSky
     readonly property color wsActiveFg: zen ? clrCrust : clrBase
