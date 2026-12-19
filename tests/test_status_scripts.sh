@@ -65,18 +65,22 @@ assert_eq "$(battery false)" '[]' "battery: solaar fails"
 assert_eq "$(battery /nonexistent/solaar)" '[]' "battery: solaar missing"
 
 hetrix() {
-    # hetrix <token>...  (one key file per token)
-    local dir="$tmp/hetrix-keys" i=0 token
-    rm -rf "$dir"; mkdir -p "$dir"
+    # hetrix <token>...  (the tokens command prints one token per line)
+    local list="$tmp/hetrix-tokens" token
+    : > "$list"
     for token in "$@"; do
-        printf '%s\n' "$token" > "$dir/key$((++i)).key"
+        printf '%s\n' "$token" >> "$list"
     done
-    HETRIX_KEY_DIR="$dir" HETRIX_CURL="bash $fx/hetrix/fake-curl.sh" run_json bash "$scripts/hetrix-status.sh"
+    rm -f "$tmp/hetrix-argv"
+    HETRIX_TOKENS_CMD="cat $list" HETRIX_ARGV_LOG="$tmp/hetrix-argv" HETRIX_CURL="bash $fx/hetrix/fake-curl.sh" \
+        run_json bash "$scripts/hetrix-status.sh"
 }
 
-assert_eq "$(hetrix)" '{"keys":0,"failed":0,"down":[]}' "hetrix: no keys"
-assert_eq "$(HETRIX_KEY_DIR="$tmp/missing-dir" run_json bash "$scripts/hetrix-status.sh")" \
-    '{"keys":0,"failed":0,"down":[]}' "hetrix: key directory missing"
+assert_eq "$(hetrix)" '{"keys":0,"failed":0,"down":[]}' "hetrix: no tokens"
+assert_eq "$(HETRIX_TOKENS_CMD=false run_json bash "$scripts/hetrix-status.sh")" \
+    '{"keys":0,"failed":0,"down":[]}' "hetrix: tokens command fails"
+assert_eq "$(printf 'tok-alpha\n\n' > "$tmp/blank"; HETRIX_TOKENS_CMD="cat $tmp/blank" HETRIX_CURL="bash $fx/hetrix/fake-curl.sh" \
+    run_json bash "$scripts/hetrix-status.sh")" '{"keys":1,"failed":0,"down":["web-2"]}' "hetrix: blank lines are not tokens"
 assert_eq "$(hetrix tok-alpha)" '{"keys":1,"failed":0,"down":["web-2"]}' \
     "hetrix: one down, one up, paused/maintenance/disabled ignored"
 assert_eq "$(hetrix tok-alpha tok-gone)" '{"keys":2,"failed":1,"down":["web-2"]}' \
@@ -86,9 +90,27 @@ assert_eq "$(hetrix tok-alpha tok-beta)" '{"keys":2,"failed":0,"down":["web-2","
 assert_eq "$(hetrix tok-garbage)" '{"keys":1,"failed":1,"down":[]}' "hetrix: unparsable body counts as failed"
 assert_eq "$(hetrix tok-empty)" '{"keys":1,"failed":1,"down":[]}' "hetrix: empty body counts as failed"
 assert_eq "$(hetrix tok-dash)" '{"keys":1,"failed":0,"down":["-n"]}' "hetrix: monitor name that looks like an option"
-mkdir -p "$tmp/curl-error-keys"
-printf 'tok-alpha\n' > "$tmp/curl-error-keys/only.key"
-assert_eq "$(HETRIX_KEY_DIR="$tmp/curl-error-keys" HETRIX_CURL=false run_json bash "$scripts/hetrix-status.sh")" \
+assert_eq "$(HETRIX_TOKENS_CMD="echo tok-alpha" HETRIX_CURL=false run_json bash "$scripts/hetrix-status.sh")" \
     '{"keys":1,"failed":1,"down":[]}' "hetrix: curl error counts as failed"
+
+hetrix tok-alpha tok-beta > /dev/null
+assert_eq "$(grep -c . "$tmp/hetrix-argv")" "3" "hetrix: curl ran once per page and token"
+assert_eq "$(grep -c 'tok-' "$tmp/hetrix-argv")" "0" "hetrix: no token in the curl arguments"
+
+keyring() {
+    PATH="$fx/hetrix/bin:$PATH" HETRIX_CURL="bash $fx/hetrix/fake-curl.sh" run_json bash "$scripts/hetrix-status.sh"
+}
+
+assert_eq "$(keyring)" '{"keys":2,"failed":0,"down":["web-2","db-1","db-2"]}' \
+    "hetrix: default command reads secret lines from stdout, not attributes from stderr"
+assert_eq "$(FAKE_SECRET_SERVICE=hetrixtools-selftest HETRIX_SERVICE=hetrixtools-selftest keyring)" \
+    '{"keys":2,"failed":0,"down":["web-2","db-1","db-2"]}' "hetrix: HETRIX_SERVICE selects the keyring items"
+assert_eq "$(HETRIX_SERVICE=other keyring)" '{"keys":0,"failed":0,"down":[]}' "hetrix: no item for the service"
+mkdir -p "$tmp/no-secret-tool"
+for tool in bash jq sed cat; do
+    ln -s "$(command -v $tool)" "$tmp/no-secret-tool/$tool"
+done
+assert_eq "$(PATH="$tmp/no-secret-tool" run_json bash "$scripts/hetrix-status.sh" 2>&1)" \
+    '{"keys":0,"failed":0,"down":[]}' "hetrix: secret-tool missing"
 
 finish

@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-key_dir=${HETRIX_KEY_DIR:-$HOME/.config/hetrixtools}
 api=${HETRIX_API:-https://api.hetrixtools.com}
+service=${HETRIX_SERVICE:-hetrixtools}
 max_pages=50
+
+# secret-tool search prints the "secret = " lines to stdout and the attributes to stderr.
+keyring_tokens() {
+    secret-tool search --all service "$service" 2>/dev/null | sed -n 's/^secret = //p'
+}
 
 fetch_down() {
     local key=$1 page=1 body next
-    key=${key//\\/\\\\}
-    key=${key//\"/\\\"}
     while (( page <= max_pages )); do
-        body=$(${HETRIX_CURL:-curl} -sf -m 15 --connect-timeout 5 \
-            -K <(printf 'header = "Authorization: Bearer %s"\n' "$key") \
+        body=$(printf 'Authorization: Bearer %s\n' "$key" | ${HETRIX_CURL:-curl} -sf -m 15 --connect-timeout 5 -H @- \
             "$api/v3/uptime-monitors?per_page=200&page=$page&uptime_status=down") || return 1
         jq -e '.monitors | type == "array"' <<< "$body" > /dev/null || return 1
         jq -r '.monitors[] | select(.uptime_status == "down" and .monitor_status == "active") | .name' <<< "$body" || return 1
@@ -21,14 +23,18 @@ fetch_down() {
     done
 }
 
-shopt -s nullglob
+if [[ -n ${HETRIX_TOKENS_CMD:-} ]]; then
+    mapfile -t tokens < <(bash -c "$HETRIX_TOKENS_CMD" 2>/dev/null || true)
+else
+    mapfile -t tokens < <(keyring_tokens || true)
+fi
+
 keys=0 failed=0
 down=()
 
-for file in "$key_dir"/*.key; do
+for key in "${tokens[@]}"; do
+    [[ -n $key ]] || continue
     keys=$((keys + 1))
-    key=""
-    read -r key < "$file" || true
     if names=$(fetch_down "$key" 2>/dev/null); then
         while IFS= read -r name; do
             [[ -n $name ]] && down+=("$name")

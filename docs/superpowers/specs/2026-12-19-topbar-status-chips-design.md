@@ -58,7 +58,7 @@ speaks up when something differs from the normal state.
 - UI text is English, like the dashboard ("Nothing playing", "Screenshot").
   (My call.)
 - The dotfiles repo is public: no API keys, account names or monitor names
-  in the repo. Keys are read from files at runtime.
+  in the repo. Keys are read from the keyring at runtime.
 - Work spans two repos: `dotfiles` (QML, scripts) and `nixos`
   (`hosts/desktop/clips-upload.nix`, key binding in
   `home/program-configs/linux/hypr/binds.lua`).
@@ -177,19 +177,23 @@ Checked by a script every 10 minutes and once at start.
 ### Server status (`alert`)
 
 Active when any HetrixTools uptime monitor is down, across every account
-that has a key file. Paused monitors and monitors in maintenance do not
-count. Keys are read from `~/.config/hetrixtools/*.key` (one file per
-account, file content is the plain API key, not in any repo). Paul creates
-these files; until then the source stays inactive and is tested with a fake
-key. Text: the monitor's name if one is down, `N monitors down` otherwise.
-Click opens the HetrixTools dashboard in the browser.
+that has a token. Paused monitors and monitors in maintenance do not
+count. Tokens are read from the Secret Service (gnome-keyring) with
+`secret-tool search --all service hetrixtools`, one item per account, so
+no token is stored in a plain file. Paul stores them with
+`secret-tool store --label='HetrixTools <name>' service hetrixtools account <name>`;
+until then the source stays inactive and is tested with a fake token
+command (`HETRIX_TOKENS_CMD`). The token reaches curl on stdin
+(`-H @-`), never in its arguments. Text: the monitor's name if one is
+down, `N monitors down` otherwise. Click opens the HetrixTools
+dashboard in the browser.
 
 Polled by a script every 60 s (the API is rate-limited per minute). API
 errors stay silent for 10 minutes; after that the chip shows
 `Uptime unknown` with `neutral` tone, so a broken key does not go unnoticed
-forever. No key files: the source stays inactive. The exact endpoint and the
-field that carries a monitor's state must be checked against the HetrixTools
-API v3 documentation.
+forever. No token, or a locked keyring: the source stays inactive. The
+exact endpoint and the field that carries a monitor's state must be
+checked against the HetrixTools API v3 documentation.
 
 ### Peripheral battery (`warn`)
 
@@ -228,6 +232,6 @@ state does not survive a Quickshell restart.
   live shell, run `qs -p <working tree>`, start the live shell again
   afterwards. (My call.) Induce each chip: mute the source with `wpctl`,
   stop replay through gsr-ui, write the clips status file by hand, point the
-  NixOS script at fake paths through environment variables, use a fake key
-  file for HetrixTools. Show Paul screenshots before anything is deployed;
+  NixOS script at fake paths through environment variables, use a fake token
+  command for HetrixTools. Show Paul screenshots before anything is deployed;
   he tests interactively and decides about the rebuild.
