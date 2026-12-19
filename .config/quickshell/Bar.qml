@@ -6,6 +6,7 @@ import Quickshell.Widgets
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
+import qs.status
 
 PanelWindow {
     id: bar
@@ -52,6 +53,7 @@ PanelWindow {
     // ── Host ─────────────────────────────────────────────────────────────────
     // Auf dem Laptop wird die Media-Island ausgeblendet (zu wenig Platz).
     property bool isLaptop: false
+    property bool edgeMode: false
     Process {
         id: hostnameProc
         command: ["/bin/sh", "-c", "hostname"]
@@ -225,7 +227,7 @@ PanelWindow {
         id: cavaProc
         command: ["cava", "-p",
                   Qt.resolvedUrl("scripts/cava-bar.ini").toString().replace("file://", "")]
-        running: true
+        running: !bar.edgeMode
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: d => {
@@ -234,14 +236,19 @@ PanelWindow {
                     bar.barValues = parts.map(v => Math.max(0, parseInt(v) || 0))
             }
         }
-        onRunningChanged: if (!running) cavaRestartTimer.restart()
+        onRunningChanged: if (!running && !bar.edgeMode) cavaRestartTimer.restart()
+    }
+
+    Connections {
+        target: bar
+        function onEdgeModeChanged() { cavaProc.running = !bar.edgeMode }
     }
 
     Timer {
         id: cavaRestartTimer
         interval: 1000
         repeat: false
-        onTriggered: cavaProc.running = true
+        onTriggered: if (!bar.edgeMode) cavaProc.running = true
     }
 
     // ── MPRIS ─────────────────────────────────────────────────────────────────
@@ -610,7 +617,7 @@ PanelWindow {
             radius:  Theme.radius
             color:   Theme.islandBg
             border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
-            visible: bar.activePlayer !== null && !bar.isLaptop
+            visible: bar.activePlayer !== null && !bar.isLaptop && !bar.edgeMode
             width:   musicRow.implicitWidth + 20
 
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.InOutQuad } }
@@ -795,7 +802,7 @@ PanelWindow {
             radius:  Theme.radius
             color:   Theme.islandBg
             border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
-            visible: !bar.isLaptop && RadiantLyrics.synced && RadiantLyrics.isTidal(bar.activePlayer) && room >= 200
+            visible: !bar.isLaptop && !bar.edgeMode && RadiantLyrics.synced && RadiantLyrics.isTidal(bar.activePlayer) && room >= 200
             width:   Math.min(460, room)
             clip:    true
 
@@ -956,6 +963,7 @@ PanelWindow {
         Rectangle {
             id: centerIsland
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 2 }
+            visible: !bar.edgeMode
             height: 40
             radius: Theme.radius
             color: Theme.islandBg
@@ -995,6 +1003,21 @@ PanelWindow {
                 onClicked: bar.statsToggled()
                 cursorShape: Qt.PointingHandCursor
             }
+        }
+
+        // ── Status chips (edge mode) ─────────────────────────────────────────
+        StatusChips {
+            id: statusChips
+            readonly property real leftEnd: {
+                const last = claudeIsland.visible ? claudeIsland
+                           : windowIsland.visible ? windowIsland
+                           : leftIsland
+                return last.x + last.width
+            }
+            visible: bar.edgeMode
+            y: 2 + (40 - height) / 2
+            maxWidth: Math.max(0, rightIsland.x - leftEnd - 16)
+            x: Math.max(leftEnd + 8, Math.min((parent.width - width) / 2, rightIsland.x - 8 - width))
         }
 
         // ── Right island: Tray + Clock + Power ──────────────────────────────

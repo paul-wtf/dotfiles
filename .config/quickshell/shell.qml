@@ -65,6 +65,7 @@ ShellRoot {
     Bar {
         id: mainBar
         visible: !root.mainFullscreen
+        edgeMode: root.edgeScreen !== null && !mainBar.isLaptop
         onPanelToggled: root.sidePanelOpen = !root.sidePanelOpen
         onStatsToggled: root.statsOpen     = !root.statsOpen
         onMusicToggled: root.musicOpen     = !root.musicOpen
