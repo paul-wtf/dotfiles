@@ -6,7 +6,7 @@ service=${HETRIX_SERVICE:-hetrixtools}
 max_pages=50
 
 # secret-tool search prints the "secret = " lines to stdout and the attributes to stderr.
-# A locked collection can leave it waiting on an unlock prompt, hence the timeout.
+# A hung or slow-to-activate Secret Service can stall it, hence the timeout.
 keyring_tokens() {
     timeout "${HETRIX_KEYRING_TIMEOUT:-10}" secret-tool search --all service "$service" 2>/dev/null \
         | sed -n 's/^secret = //p'
