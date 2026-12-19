@@ -60,6 +60,7 @@ PanelWindow {
     // Auf dem Laptop wird die Media-Island ausgeblendet (zu wenig Platz).
     property bool isLaptop: false
     property bool edgeMode: false
+    Binding { target: StatusPolling; property: "enabled"; value: bar.edgeMode }
     Process {
         id: hostnameProc
         command: ["/bin/sh", "-c", "hostname"]

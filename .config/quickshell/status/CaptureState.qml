@@ -20,7 +20,7 @@ Singleton {
 
     Timer {
         interval: 2000
-        running: true
+        running: StatusPolling.enabled
         repeat: true
         triggeredOnStart: true
         onTriggered: if (!proc.running) proc.running = true

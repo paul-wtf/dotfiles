@@ -47,8 +47,9 @@ Singleton {
     // file watch on the old path does not survive.
     Timer {
         interval: 2000
-        running: true
+        running: StatusPolling.enabled
         repeat: true
+        triggeredOnStart: true
         onTriggered: file.reload()
     }
 
