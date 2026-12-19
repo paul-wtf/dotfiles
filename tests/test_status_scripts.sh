@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
+# HetrixTools API v3 (https://docs.hetrixtools.com/api/v3/, spec at api.yaml next to it):
+# GET https://api.hetrixtools.com/v3/uptime-monitors, header "Authorization: Bearer <key>".
+# Pagination: query page (from 1) and per_page (max 200); .meta.pagination.next is the next page or null.
+# Response: {"monitors":[{"name","uptime_status":"up|down","monitor_status":"active|paused|disabled|maint|maint_dnd"}],"meta":{...}}.
+# Paused, disabled and maintenance monitors are marked only by monitor_status; uptime_status can still be "down" for them.
+# Errors: 401 for a bad key, 429 when rate limited; the filters uptime_status=down and monitor_status take one value each.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 source ./helpers.sh
@@ -57,5 +63,28 @@ assert_eq "$(battery "cat $fx/solaar_recharging.txt")" \
 assert_eq "$(battery "cat $fx/solaar_asleep.txt")" '[]' "battery: device without battery line"
 assert_eq "$(battery false)" '[]' "battery: solaar fails"
 assert_eq "$(battery /nonexistent/solaar)" '[]' "battery: solaar missing"
+
+hetrix() {
+    # hetrix <token>...  (one key file per token)
+    local dir="$tmp/hetrix-keys" i=0 token
+    rm -rf "$dir"; mkdir -p "$dir"
+    for token in "$@"; do
+        printf '%s\n' "$token" > "$dir/key$((++i)).key"
+    done
+    HETRIX_KEY_DIR="$dir" HETRIX_CURL="bash $fx/hetrix/fake-curl.sh" run_json bash "$scripts/hetrix-status.sh"
+}
+
+assert_eq "$(hetrix)" '{"keys":0,"failed":0,"down":[]}' "hetrix: no keys"
+assert_eq "$(HETRIX_KEY_DIR="$tmp/missing-dir" run_json bash "$scripts/hetrix-status.sh")" \
+    '{"keys":0,"failed":0,"down":[]}' "hetrix: key directory missing"
+assert_eq "$(hetrix tok-alpha)" '{"keys":1,"failed":0,"down":["web-2"]}' \
+    "hetrix: one down, one up, paused/maintenance/disabled ignored"
+assert_eq "$(hetrix tok-alpha tok-gone)" '{"keys":2,"failed":1,"down":["web-2"]}' \
+    "hetrix: one key fails, the other still reported"
+assert_eq "$(hetrix tok-beta)" '{"keys":1,"failed":0,"down":["db-1","db-2"]}' "hetrix: follows pagination"
+assert_eq "$(hetrix tok-alpha tok-beta)" '{"keys":2,"failed":0,"down":["web-2","db-1","db-2"]}' "hetrix: merges keys"
+assert_eq "$(hetrix tok-garbage)" '{"keys":1,"failed":1,"down":[]}' "hetrix: unparsable body counts as failed"
+assert_eq "$(HETRIX_KEY_DIR="$tmp/hetrix-keys" HETRIX_CURL=false run_json bash "$scripts/hetrix-status.sh")" \
+    '{"keys":1,"failed":1,"down":[]}' "hetrix: curl error counts as failed"
 
 finish
