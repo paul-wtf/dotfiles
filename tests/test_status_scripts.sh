@@ -84,7 +84,11 @@ assert_eq "$(hetrix tok-alpha tok-gone)" '{"keys":2,"failed":1,"down":["web-2"]}
 assert_eq "$(hetrix tok-beta)" '{"keys":1,"failed":0,"down":["db-1","db-2"]}' "hetrix: follows pagination"
 assert_eq "$(hetrix tok-alpha tok-beta)" '{"keys":2,"failed":0,"down":["web-2","db-1","db-2"]}' "hetrix: merges keys"
 assert_eq "$(hetrix tok-garbage)" '{"keys":1,"failed":1,"down":[]}' "hetrix: unparsable body counts as failed"
-assert_eq "$(HETRIX_KEY_DIR="$tmp/hetrix-keys" HETRIX_CURL=false run_json bash "$scripts/hetrix-status.sh")" \
+assert_eq "$(hetrix tok-empty)" '{"keys":1,"failed":1,"down":[]}' "hetrix: empty body counts as failed"
+assert_eq "$(hetrix tok-dash)" '{"keys":1,"failed":0,"down":["-n"]}' "hetrix: monitor name that looks like an option"
+mkdir -p "$tmp/curl-error-keys"
+printf 'tok-alpha\n' > "$tmp/curl-error-keys/only.key"
+assert_eq "$(HETRIX_KEY_DIR="$tmp/curl-error-keys" HETRIX_CURL=false run_json bash "$scripts/hetrix-status.sh")" \
     '{"keys":1,"failed":1,"down":[]}' "hetrix: curl error counts as failed"
 
 finish

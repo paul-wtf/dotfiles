@@ -13,6 +13,7 @@ fetch_down() {
         body=$(${HETRIX_CURL:-curl} -sf -m 15 --connect-timeout 5 \
             -K <(printf 'header = "Authorization: Bearer %s"\n' "$key") \
             "$api/v3/uptime-monitors?per_page=200&page=$page&uptime_status=down") || return 1
+        jq -e '.monitors | type == "array"' <<< "$body" > /dev/null || return 1
         jq -r '.monitors[] | select(.uptime_status == "down" and .monitor_status == "active") | .name' <<< "$body" || return 1
         next=$(jq -r '.meta.pagination.next // empty' <<< "$body") || return 1
         [[ -n $next ]] || return 0
@@ -38,4 +39,4 @@ for file in "$key_dir"/*.key; do
 done
 
 jq -cn --argjson keys "$keys" --argjson failed "$failed" \
-    '{keys: $keys, failed: $failed, down: $ARGS.positional}' --args "${down[@]}"
+    '{keys: $keys, failed: $failed, down: $ARGS.positional}' --args -- "${down[@]}"
