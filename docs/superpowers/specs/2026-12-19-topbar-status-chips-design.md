@@ -1,7 +1,7 @@
 # Top bar without duplicates, with status chips
 
 **Date:** 2026-12-19
-**Status:** draft, waiting for approval
+**Status:** approved by Paul on 2026-12-19
 
 ## Why
 
