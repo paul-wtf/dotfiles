@@ -15,7 +15,7 @@ Singleton {
 
     Timer {
         interval: 60000
-        running: true
+        running: StatusPolling.enabled
         repeat: true
         triggeredOnStart: true
         onTriggered: if (!proc.running) proc.running = true
@@ -32,8 +32,10 @@ Singleton {
                     const s = JSON.parse(d)
                     root.keys = s.keys ?? 0
                     const complete = (s.failed ?? 0) === 0
-                    if (complete || root.unknown)
-                        root.down = s.down ?? []
+                    const polled = s.down ?? []
+                    root.down = complete || root.unknown
+                        ? polled
+                        : root.down.concat(polled.filter(n => !root.down.includes(n)))
                     if (complete)
                         root.lastFullSuccess = Date.now()
                 } catch (e) {}
