@@ -12,6 +12,43 @@ Row {
             text: "Mic muted"
             tone: "alert"
             onClicked: MicState.sourceMuted ? MicState.unmuteSource() : MicState.rodeMicReset()
+        },
+        StatusSource {
+            active: CaptureState.recording
+            icon: "󰑊"
+            text: "Recording"
+            tone: "alert"
+        },
+        StatusSource {
+            active: CaptureState.streaming && !CaptureState.recording
+            icon: "󰐹"
+            text: "Streaming"
+            tone: "alert"
+        },
+        StatusSource {
+            active: CaptureState.replayOff
+            icon: "󰕧"
+            text: "Replay off"
+            tone: "warn"
+        },
+        StatusSource {
+            active: ClipsState.failedShown
+            icon: "󰅙"
+            text: "Upload failed"
+            tone: "warn"
+            onClicked: ClipsState.dismissFailure()
+        },
+        StatusSource {
+            active: ClipsState.uploading && !ClipsState.failedShown
+            icon: "󰕒"
+            text: ClipsState.queued > 1 ? "Uploading · " + ClipsState.queued : "Uploading"
+            tone: "info"
+        },
+        StatusSource {
+            active: ClipsState.savedRecently && !ClipsState.uploading && !ClipsState.failedShown
+            icon: "󰄬"
+            text: "Clip saved"
+            tone: "info"
         }
     ]
 
