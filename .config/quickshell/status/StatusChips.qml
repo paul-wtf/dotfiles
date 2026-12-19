@@ -40,13 +40,13 @@ Row {
             onClicked: ClipsState.dismissFailure()
         },
         StatusSource {
-            active: ClipsState.uploading && !ClipsState.failedShown
+            active: ClipsState.uploading && !ClipsState.savedRecently && !ClipsState.failedShown
             icon: "󰕒"
             text: ClipsState.queued > 1 ? "Uploading · " + ClipsState.queued : "Uploading"
             tone: "info"
         },
         StatusSource {
-            active: ClipsState.savedRecently && !ClipsState.uploading && !ClipsState.failedShown
+            active: ClipsState.savedRecently && !ClipsState.failedShown
             icon: "󰄬"
             text: "Clip saved"
             tone: "info"
