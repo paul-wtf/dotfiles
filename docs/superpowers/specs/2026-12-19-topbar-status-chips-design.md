@@ -143,7 +143,8 @@ therefore "replay running, nothing else".
   `gpu-screen-recorder` process without `-r`, writing to a file or a stream
   URL respectively.
 - **Clip saved** (`info`): for 5 s after a new clip lands in
-  `~/Videos/Clips`.
+  `~/Videos/Clips`. It takes precedence over "Uploading" for those 5 s,
+  because clips-upload starts the upload right after the clip lands.
 - **Uploading** (`info`): while clips-upload sends a clip, with the number of
   clips still queued if more than one.
 - **Upload failed** (`warn`): after a failed upload, until a clip uploads
@@ -155,6 +156,8 @@ clips-upload only runs when its token file exists; without it there are no
 clip events at all, which is fine (the token is there on the desktop).
 
 Process state comes from polling `pgrep -a gpu-screen-recorder` every 2 s.
+Every status poller (this one, the clips file, HetrixTools, nixos-state,
+Solaar) runs only while the bar is in edge mode.
 The clip states come from clips-upload: it writes a small JSON status file
 (`$XDG_RUNTIME_DIR/clips-upload/status.json`, e.g.
 `{"state":"uploading","queued":2}` / `"failed"` / `"idle"`, and a `saved`
@@ -206,8 +209,9 @@ with a battery get the same treatment, named by Solaar's device name.
 
 ### Awake (`neutral`)
 
-Normal: off. A Quickshell `IdleInhibitor` holds the inhibit while on;
-hypridle then does not dim, lock or blank. Ways to turn it on:
+Normal: off. While on, a logind idle lock (`systemd-inhibit --what=idle`)
+is held for as long as the shell runs; hypridle then does not dim, lock or
+blank, also under fullscreen windows. Ways to turn it on:
 
 - A new touch button `Awake` on the Edge dashboard (toggles, untimed).
 - An IPC target `awake` with `toggle()` and `forMinutes(n)`, bound to a key
