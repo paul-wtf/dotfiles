@@ -12,7 +12,7 @@ while IFS= read -r line; do
         replay=true
     elif [[ $line =~ \ -o\ (rtmps?|srt|rtsp):// ]]; then
         streaming=true
-    else
+    elif [[ $line == *" -o "* ]]; then
         recording=true
     fi
 done <<< "$lines"

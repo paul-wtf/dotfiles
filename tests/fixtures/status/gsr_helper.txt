@@ -1,0 +1,2 @@
+1234 /nix/store/aaaa-gpu-screen-recorder-6.2.3/bin/.wrapped/gpu-screen-recorder --info
+1235 /nix/store/aaaa-gpu-screen-recorder-6.2.3/bin/.wrapped/gpu-screen-recorder --list-capture-options

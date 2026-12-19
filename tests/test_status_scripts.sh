@@ -26,6 +26,7 @@ assert_eq "$(gsr gsr_replay_only)" '{"replay":true,"recording":false,"streaming"
 assert_eq "$(gsr gsr_recording)" '{"replay":false,"recording":true,"streaming":false}' "gsr: recording to a file"
 assert_eq "$(gsr gsr_streaming)" '{"replay":false,"recording":false,"streaming":true}' "gsr: streaming to rtmp"
 assert_eq "$(gsr gsr_none)" '{"replay":false,"recording":false,"streaming":false}' "gsr: nothing running"
+assert_eq "$(gsr gsr_helper)" '{"replay":false,"recording":false,"streaming":false}' "gsr: helper invocations without an output are not recording"
 assert_eq "$(cat "$fx/gsr_replay_only.txt" "$fx/gsr_recording.txt" > "$tmp/both.txt"; GSR_PGREP="cat $tmp/both.txt" run_json bash "$scripts/gsr-state.sh")" \
     '{"replay":true,"recording":true,"streaming":false}' "gsr: replay and recording together"
 
