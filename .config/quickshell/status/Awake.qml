@@ -1,5 +1,6 @@
 pragma Singleton
 import Quickshell
+import Quickshell.Io
 import QtQuick
 
 Singleton {
@@ -32,6 +33,12 @@ Singleton {
     function off() {
         on = false
         until = 0
+    }
+
+    Process {
+        running: root.on
+        command: ["sh", "-c", "exec systemd-inhibit --what=idle --who=Quickshell --why=Awake --mode=block tail --pid=$PPID -f /dev/null"]
+        onExited: root.off()
     }
 
     Timer {

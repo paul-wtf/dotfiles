@@ -3,7 +3,6 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import Quickshell.Io
-import Quickshell.Wayland
 import QtQuick
 import qs.status
 
@@ -53,8 +52,6 @@ ShellRoot {
         function toggle(): void { Awake.toggle() }
         function forMinutes(n: int): void { Awake.forMinutes(n) }
     }
-
-    IdleInhibitor { enabled: Awake.on; window: mainBar }
 
     Binding { target: Theme; property: "fullscreenActive"; value: root.mainFullscreen }
 
