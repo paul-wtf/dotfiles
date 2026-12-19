@@ -76,6 +76,7 @@ Row {
             text: "Uptime unknown"
             tone: "neutral"
         },
+        // Three slots: a fourth low device is not shown.
         StatusSource {
             readonly property var dev: BatteryState.low[0]
             active: dev !== undefined
