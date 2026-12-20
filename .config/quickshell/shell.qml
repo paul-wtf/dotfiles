@@ -14,10 +14,15 @@ ShellRoot {
     property bool musicOpen:      false
     property bool claudeOpen:     false
 
+    readonly property var mainScreen:
+        Quickshell.screens.find(s => s.name === "HDMI-A-1") ?? Quickshell.screens[0]
+
     // Hidden layers still commit, and every commit makes Hyprland present an
     // extra frame, which breaks VRR under a fullscreen game.
+    // Not mainBar.screen: the bar emits screenChanged each time it is shown,
+    // which would re-trigger this binding through visible.
     readonly property bool mainFullscreen:
-        Hyprland.monitorFor(mainBar.screen)?.activeWorkspace?.hasFullscreen ?? false
+        Hyprland.monitorFor(mainScreen)?.activeWorkspace?.hasFullscreen ?? false
 
     // Hyprland closes the layers of an output that disconnects (the AW3225QF
     // drops off HDMI on every DPMS wake), and Quickshell keeps a closed window
@@ -78,6 +83,7 @@ ShellRoot {
 
     Bar {
         id: mainBar
+        screen: root.mainScreen
         visible: !root.mainHidden
         onClosed: root.mainClosed = true
         onScreenChanged: if (root.mainClosed) Qt.callLater(() => root.mainClosed = false)
