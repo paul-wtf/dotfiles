@@ -19,6 +19,12 @@ ShellRoot {
     readonly property bool mainFullscreen:
         Hyprland.monitorFor(mainBar.screen)?.activeWorkspace?.hasFullscreen ?? false
 
+    // Hyprland closes the layers of an output that disconnects (the AW3225QF
+    // drops off HDMI on every DPMS wake), and Quickshell keeps a closed window
+    // hidden until its visible binding changes value.
+    property bool mainClosed: false
+    readonly property bool mainHidden: mainFullscreen || mainClosed
+
     // ── Notifications ───────────────────────────────────────────────────────────
     // Einziger Server (besitzt org.freedesktop.Notifications). Eingehende
     // Notifications müssen explizit getrackt werden, sonst werden sie sofort
@@ -72,7 +78,9 @@ ShellRoot {
 
     Bar {
         id: mainBar
-        visible: !root.mainFullscreen
+        visible: !root.mainHidden
+        onClosed: root.mainClosed = true
+        onScreenChanged: if (root.mainClosed) Qt.callLater(() => root.mainClosed = false)
         edgeMode: root.edgeScreen !== null && !mainBar.isLaptop
         onPanelToggled: root.sidePanelOpen = !root.sidePanelOpen
         onStatsToggled: root.statsOpen     = !root.statsOpen
@@ -80,7 +88,7 @@ ShellRoot {
         onClaudeToggled: root.claudeOpen   = !root.claudeOpen
     }
 
-    Frame { visible: Theme.zen && !root.mainFullscreen }
+    Frame { visible: Theme.zen && !root.mainHidden }
 
     SidePanel {
         panelOpen: root.sidePanelOpen
@@ -127,7 +135,7 @@ ShellRoot {
     }
 
     StatsOverlay {
-        visible:        !root.mainFullscreen
+        visible:        !root.mainHidden
         statsOpen:      root.statsOpen
         panelWidth:     mainBar.centerIslandWidth
 
@@ -152,7 +160,7 @@ ShellRoot {
     }
 
     MusicOverlay {
-        visible:       !root.mainFullscreen
+        visible:       !root.mainHidden
         musicOpen:     root.musicOpen
         islandX:       mainBar.musicIslandX
         islandWidth:   mainBar.musicIslandWidth
@@ -162,7 +170,7 @@ ShellRoot {
     }
 
     ClaudeOverlay {
-        visible:     !root.mainFullscreen
+        visible:     !root.mainHidden
         claudeOpen:  root.claudeOpen
         islandX:     mainBar.claudeIslandX
         islandWidth: mainBar.claudeIslandWidth
