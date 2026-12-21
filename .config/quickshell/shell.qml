@@ -12,7 +12,8 @@ ShellRoot {
     property bool sidePanelOpen:  false
     property bool statsOpen:      false
     property bool musicOpen:      false
-    property bool claudeOpen:     false
+    property bool   claudeOpen:    false
+    property string usageProvider: "claude"
 
     readonly property var mainScreen:
         Quickshell.screens.find(s => s.name === "HDMI-A-1") ?? Quickshell.screens[0]
@@ -91,7 +92,14 @@ ShellRoot {
         onPanelToggled: root.sidePanelOpen = !root.sidePanelOpen
         onStatsToggled: root.statsOpen     = !root.statsOpen
         onMusicToggled: root.musicOpen     = !root.musicOpen
-        onClaudeToggled: root.claudeOpen   = !root.claudeOpen
+        onClaudeToggled: provider => {
+            if (root.claudeOpen && root.usageProvider === provider) {
+                root.claudeOpen = false
+            } else {
+                root.usageProvider = provider
+                root.claudeOpen = true
+            }
+        }
     }
 
     Frame { visible: Theme.zen && !root.mainHidden }
@@ -176,14 +184,19 @@ ShellRoot {
     }
 
     ClaudeOverlay {
-        visible:     !root.mainHidden
-        claudeOpen:  root.claudeOpen
-        islandX:     mainBar.claudeIslandX
-        islandWidth: mainBar.claudeIslandWidth
-        limits:      mainBar.claudeLimits
-        stats:       mainBar.claudeStats
-        fetchedAt:   mainBar.claudeFetchedAt
-        stale:       mainBar.claudeStale
+        visible:         !root.mainHidden
+        claudeOpen:      root.claudeOpen
+        islandX:         mainBar.claudeIslandX
+        islandWidth:     mainBar.claudeIslandWidth
+        provider:        root.usageProvider
+        onProviderSelected: p => root.usageProvider = p
+        claudeLimits:    mainBar.claudeLimits
+        claudeFetchedAt: mainBar.claudeFetchedAt
+        claudeStale:     mainBar.claudeStale
+        agyLimits:       mainBar.agyLimits
+        agyFetchedAt:    mainBar.agyFetchedAt
+        agyStale:        mainBar.agyStale
+        stats:           mainBar.usageStats
     }
 
     // Klick außerhalb schließt ClaudeOverlay

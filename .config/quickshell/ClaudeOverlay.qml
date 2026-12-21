@@ -6,23 +6,40 @@ import QtQuick.Layouts
 PanelWindow {
     id: overlay
 
-    property bool claudeOpen:  false
-    property real islandX:     0
-    property real islandWidth: 200
-    property var  limits:      []
-    property var  stats:       null
-    property int  fetchedAt:   0
-    property bool stale:       false
+    property bool   claudeOpen:      false
+    property real   islandX:         0
+    property real   islandWidth:     200
+    property string provider:        "claude"
+    property var    claudeLimits:    []
+    property int    claudeFetchedAt: 0
+    property bool   claudeStale:     false
+    property var    agyLimits:       []
+    property int    agyFetchedAt:    0
+    property bool   agyStale:        false
+    property var    stats:           null
+
+    signal providerSelected(string provider)
 
     property string win:       "7d"
     property string hoverText: ""
 
-    readonly property string nfFont: "JetBrainsMono Nerd Font"
-    readonly property var    cur:    stats ? stats.windows[win] : null
+    readonly property string nfFont:    "JetBrainsMono Nerd Font"
+    readonly property var    limits:    provider === "antigravity" ? agyLimits : claudeLimits
+    readonly property int    fetchedAt: provider === "antigravity" ? agyFetchedAt : claudeFetchedAt
+    readonly property bool   stale:     provider === "antigravity" ? agyStale : claudeStale
+    readonly property var    pstats:    stats ? stats[provider] : null
+    readonly property var    cur:       pstats ? pstats.windows[win] : null
     readonly property real   heatMax: {
         var m = 0
-        if (stats) for (var d of stats.heatmap.cells) for (var v of d) m = Math.max(m, v)
+        if (pstats) for (var d of pstats.heatmap.cells) for (var v of d) m = Math.max(m, v)
         return m
+    }
+    readonly property string sourceText: {
+        var r = stats ? stats.remote : null
+        if (!r) return "nur dieser Rechner"
+        var ts = r.fetched_at > 0 ? Qt.formatTime(new Date(r.fetched_at * 1000), "hh:mm") : ""
+        if (r.merged) return r.error ? "inkl. devpod, Stand " + ts : "inkl. devpod"
+        return "ohne devpod" + (ts ? ", Stand " + ts : " (nicht erreichbar)")
     }
 
     property real nowSec: Date.now() / 1000
@@ -108,10 +125,39 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                Text { text: "󰚩"; color: Theme.clrPeach
-                    font { family: overlay.nfFont; pixelSize: 13 } }
-                Text { text: "Claude"; color: Theme.clrPeach
-                    font { family: overlay.nfFont; pixelSize: 12; bold: true } }
+                Repeater {
+                    model: [
+                        { id: "claude",      icon: "󰚩", label: "Claude",      color: Theme.clrPeach },
+                        { id: "antigravity", icon: "󰊭", label: "Antigravity", color: Theme.clrBlue  },
+                    ]
+                    delegate: Item {
+                        required property var modelData
+                        readonly property bool active: overlay.provider === modelData.id
+                        implicitWidth: tabRow.implicitWidth
+                        implicitHeight: tabRow.implicitHeight
+                        Layout.rightMargin: 8
+
+                        Row {
+                            id: tabRow
+                            spacing: 5
+                            Text {
+                                text: modelData.icon
+                                color: active ? modelData.color : Theme.clrSubtext0
+                                font { family: overlay.nfFont; pixelSize: 13 }
+                            }
+                            Text {
+                                text: modelData.label
+                                color: active ? modelData.color : Theme.clrSubtext0
+                                font { family: overlay.nfFont; pixelSize: 12; bold: active }
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: overlay.providerSelected(modelData.id)
+                        }
+                    }
+                }
                 Text {
                     visible: overlay.stale && overlay.fetchedAt > 0
                     text: "  Stand " + Qt.formatTime(new Date(overlay.fetchedAt * 1000), "hh:mm")
@@ -162,7 +208,7 @@ PanelWindow {
                             text: modelData.label
                             color: Theme.clrSubtext1
                             font { family: overlay.nfFont; pixelSize: 11 }
-                            Layout.preferredWidth: 92
+                            Layout.preferredWidth: 112
                         }
                         Rectangle {
                             Layout.fillWidth: true
@@ -267,12 +313,12 @@ PanelWindow {
                 }
 
                 Repeater {
-                    model: overlay.stats ? overlay.stats.heatmap.cells : []
+                    model: overlay.pstats ? overlay.pstats.heatmap.cells : []
                     delegate: Item {
                         id: dayRow
                         required property var modelData
                         required property int index
-                        readonly property string day: overlay.stats.heatmap.days[index]
+                        readonly property string day: overlay.pstats.heatmap.days[index]
                         y: 14 + index * (heatmap.cell + heatmap.gap)
                         width: heatmap.width
                         height: heatmap.cell
@@ -314,7 +360,7 @@ PanelWindow {
             }
 
             Text {
-                text: overlay.hoverText || "Tokens pro Stunde · nur dieser Rechner"
+                text: overlay.hoverText || ("Tokens pro Stunde · " + overlay.sourceText)
                 color: Theme.clrSubtext0
                 font { family: overlay.nfFont; pixelSize: 10 }
             }
