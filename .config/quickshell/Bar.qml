@@ -121,29 +121,41 @@ PanelWindow {
     readonly property real musicIslandX:     musicIsland.x
     readonly property real musicIslandWidth: musicIsland.width
 
-    // ── Claude usage ─────────────────────────────────────────────────────────
-    signal claudeToggled()
+    // ── Claude & Antigravity usage ───────────────────────────────────────────
+    signal claudeToggled(string provider)
     readonly property real claudeIslandX:     claudeIsland.x
     readonly property real claudeIslandWidth: claudeIsland.width
     property var  claudeLimits:    []
-    property var  claudeStats:     null
     property int  claudeFetchedAt: 0
     property bool claudeStale:     false
+    property var  agyLimits:       []
+    property int  agyFetchedAt:    0
+    property bool agyStale:        false
+    property var  usageStats:      null
 
     function claudePercent(label) {
         for (var i = 0; i < claudeLimits.length; i++)
             if (claudeLimits[i].label === label) return Math.round(claudeLimits[i].percent) + "%"
         return "–"
     }
-    readonly property color claudeColor: {
+    function agyPercent(suffix) {
+        var max = -1
+        for (var i = 0; i < agyLimits.length; i++)
+            if (agyLimits[i].label.endsWith(" " + suffix))
+                max = Math.max(max, agyLimits[i].percent)
+        return max >= 0 ? Math.round(max) + "%" : "–"
+    }
+    function limitsColor(list) {
         var c = Theme.clrText
-        for (var i = 0; i < claudeLimits.length; i++) {
-            var s = claudeLimits[i].severity
+        for (var i = 0; i < list.length; i++) {
+            var s = list[i].severity
             if (s === "warning") c = Theme.clrYellow
             else if (s !== "normal") return Theme.clrRed
         }
         return c
     }
+    readonly property color claudeColor: limitsColor(claudeLimits)
+    readonly property color agyColor:    limitsColor(agyLimits)
 
     readonly property string claudeScript:
         Qt.resolvedUrl("scripts/claude-usage.py").toString().replace("file://", "")
@@ -152,7 +164,7 @@ PanelWindow {
         command: ["python3", bar.claudeScript, "stats"]
         running: true
         stdout: SplitParser { splitMarker: "\n"; onRead: d => {
-            try { bar.claudeStats = JSON.parse(d) } catch (e) {} } }
+            try { bar.usageStats = JSON.parse(d) } catch (e) {} } }
     }
     Process {
         id: claudeLimitsProc
@@ -165,6 +177,23 @@ PanelWindow {
                 if (r.ok) { bar.claudeLimits = r.limits; bar.claudeFetchedAt = r.fetched_at }
             } catch (e) {} } }
     }
+    Process {
+        id: agyLimitsProc
+        command: ["python3", bar.claudeScript, "agy-limits"]
+        running: true
+        stdout: SplitParser { splitMarker: "\n"; onRead: d => {
+            try {
+                var r = JSON.parse(d)
+                bar.agyStale = !r.ok
+                if (r.ok) { bar.agyLimits = r.limits; bar.agyFetchedAt = r.fetched_at }
+            } catch (e) {} } }
+    }
+    Process {
+        id: remoteProc
+        command: ["python3", bar.claudeScript, "fetch-remote"]
+        running: true
+        onExited: if (!claudeStatsProc.running) claudeStatsProc.running = true
+    }
     Timer {
         interval: 120000; running: true; repeat: true
         onTriggered: if (!claudeStatsProc.running) claudeStatsProc.running = true
@@ -172,7 +201,14 @@ PanelWindow {
     // The usage endpoint is rate-limited.
     Timer {
         interval: 300000; running: true; repeat: true
-        onTriggered: if (!claudeLimitsProc.running) claudeLimitsProc.running = true
+        onTriggered: {
+            if (!claudeLimitsProc.running) claudeLimitsProc.running = true
+            if (!agyLimitsProc.running) agyLimitsProc.running = true
+        }
+    }
+    Timer {
+        interval: 600000; running: true; repeat: true
+        onTriggered: if (!remoteProc.running) remoteProc.running = true
     }
     property var  cpuHistory:      []
     property var  gpuHistory:      []
@@ -942,7 +978,7 @@ PanelWindow {
             }
         }
 
-        // ── Claude island: plan limits ───────────────────────────────────────
+        // ── Claude & Antigravity island: plan limits ─────────────────────────
         Rectangle {
             id: claudeIsland
             anchors {
@@ -953,24 +989,43 @@ PanelWindow {
             radius:  Theme.radius
             color:   Theme.islandBg
             border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
-            visible: bar.claudeLimits.length > 0
+            visible: bar.claudeLimits.length > 0 || bar.agyLimits.length > 0
             width:   claudeRow.implicitWidth + 20
 
             RowLayout {
                 id: claudeRow
                 anchors.centerIn: parent
-                opacity: bar.claudeStale ? 0.5 : 1.0
+                spacing: 10
                 StatItem {
+                    id: claudeStat
+                    visible: bar.claudeLimits.length > 0
+                    opacity: bar.claudeStale ? 0.5 : 1.0
                     icon: "󰚩"
                     value: bar.claudePercent("Session") + " · " + bar.claudePercent("Woche")
                     iconColor: Theme.statIcon(Theme.clrPeach)
                     textColor: bar.claudeColor
                 }
+                Rectangle {
+                    width: 1; height: 20
+                    color: Theme.clrSurface1
+                    visible: Theme.sepVisible && claudeStat.visible && agyStat.visible
+                }
+                StatItem {
+                    id: agyStat
+                    visible: bar.agyLimits.length > 0
+                    opacity: bar.agyStale ? 0.5 : 1.0
+                    icon: "󰊭"
+                    value: bar.agyPercent("5h") + " · " + bar.agyPercent("Woche")
+                    iconColor: Theme.statIcon(Theme.clrBlue)
+                    textColor: bar.agyColor
+                }
             }
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: bar.claudeToggled()
+                onClicked: mouse => bar.claudeToggled(
+                    agyStat.visible && (!claudeStat.visible || mouse.x >= claudeRow.x + agyStat.x - 6)
+                        ? "antigravity" : "claude")
                 cursorShape: Qt.PointingHandCursor
             }
         }
