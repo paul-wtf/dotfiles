@@ -35,8 +35,7 @@ PanelWindow {
 
     readonly property string font: "JetBrainsMono Nerd Font"
     readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
-    readonly property bool showLyrics: RadiantLyrics.model !== null
-                                       && (player?.identity ?? "").toLowerCase().includes("tidal")
+    readonly property bool showLyrics: RadiantLyrics.model !== null && RadiantLyrics.belongTo(player)
 
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "edge-dashboard"
@@ -126,7 +125,7 @@ PanelWindow {
         target: RadiantLyrics
         function onCrossfadeChanged() {
             const x = RadiantLyrics.crossfade
-            if (!x || x.at === dash.crossfadeSeen || !RadiantLyrics.isTidal(dash.player)
+            if (!x || x.at === dash.crossfadeSeen || !RadiantLyrics.belongTo(dash.player)
                     || Date.now() >= x.at + x.spanMs)
                 return
             dash.crossfadeSeen = x.at
@@ -606,8 +605,7 @@ PanelWindow {
                     visible: !dash.showLyrics
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
-                    text: RadiantLyrics.connected ? "No synced lyrics for this track"
-                                                  : "Lyrics need the RadiantBridge plugin in Tidal"
+                    text: RadiantLyrics.hint
                     color: Theme.clrSubtext0
                     font { family: dash.font; pixelSize: 16 }
                 }

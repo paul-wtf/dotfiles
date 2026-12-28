@@ -854,7 +854,7 @@ PanelWindow {
             radius:  Theme.radius
             color:   Theme.islandBg
             border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
-            visible: !bar.isLaptop && !bar.edgeMode && RadiantLyrics.synced && RadiantLyrics.isTidal(bar.activePlayer) && room >= 200
+            visible: !bar.isLaptop && !bar.edgeMode && RadiantLyrics.synced && RadiantLyrics.belongTo(bar.activePlayer) && room >= 200
             width:   Math.min(460, room)
             clip:    true
 
