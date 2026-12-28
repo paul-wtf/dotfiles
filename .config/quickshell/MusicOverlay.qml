@@ -15,7 +15,7 @@ PanelWindow {
     property real trackLength:   0
 
     readonly property string nfFont: "JetBrainsMono Nerd Font"
-    readonly property bool showLyrics: RadiantLyrics.synced && RadiantLyrics.isTidal(player)
+    readonly property bool showLyrics: RadiantLyrics.synced && RadiantLyrics.belongTo(player)
     readonly property int  lyricsHeight: 120
 
     function fmt(s) {

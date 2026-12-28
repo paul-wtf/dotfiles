@@ -2,7 +2,8 @@
 // Lyrics data and playback clock as Radiant Lyrics prepares them
 // (meowarex/TidalLuna-Plugins: index.ts, bracket-marks.ts, karaoke-fx.ts), with
 // its default settings. The lyrics come from the RadiantBridge Luna plugin,
-// which shares the responses Radiant Lyrics itself receives.
+// which shares the responses Radiant Lyrics itself receives. While Oxytide is the
+// player that is shown, they come from its local API instead.
 // See LICENSES/GPL-3.0.txt.
 pragma Singleton
 import Quickshell
@@ -14,8 +15,11 @@ Singleton {
 
     readonly property string dir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/radiant-bridge"
 
-    property var state: null
-    property var payload: null
+    readonly property bool fromOxytide: isOxytide(MediaPlayers.active)
+    readonly property var state: fromOxytide ? oxytideState : bridgeState
+    readonly property var payload: fromOxytide ? oxytidePayload : bridgePayload
+    property var bridgeState: null
+    property var bridgePayload: null
     property string stateText: ""
     property string payloadText: ""
 
@@ -50,7 +54,7 @@ Singleton {
             const t = stateFile.text()
             if (t === root.stateText) return
             const s = root.parse(t)
-            if (s) { root.stateText = t; root.state = s }
+            if (s) { root.stateText = t; root.bridgeState = s }
         }
     }
     FileView {
@@ -63,7 +67,7 @@ Singleton {
             const t = lyricsFile.text()
             if (t === root.payloadText) return
             const p = root.parse(t)
-            if (p) { root.payloadText = t; root.payload = p }
+            if (p) { root.payloadText = t; root.bridgePayload = p }
         }
     }
     Timer {
@@ -73,7 +77,83 @@ Singleton {
         onTriggered: { stateFile.reload(); lyricsFile.reload() }
     }
 
+    // ── Oxytide ───────────────────────────────────────────────────────────────
+    // Settings → Overlay & API → API in Oxytide. Asking for lyrics is what makes
+    // it load them while it shows none itself.
+    readonly property string oxytideApi: Quickshell.env("OXYTIDE_API") || "http://127.0.0.1:7788"
+    property var oxytideState: null
+    property var oxytidePayload: null
+    property string oxytideText: ""
+    property int oxytideSerial: 0
+    property real lyricsAskedAt: 0
+
+    onFromOxytideChanged: {
+        oxytideState = null
+        oxytidePayload = null
+        oxytideText = ""
+        lyricsAskedAt = 0
+    }
+    Timer {
+        interval: 500
+        running: root.fromOxytide
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.askOxytide()
+    }
+
+    function getJson(url, done) {
+        const xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState === XMLHttpRequest.DONE)
+                done(xhr.status === 200 ? parse(xhr.responseText) : null, xhr.responseText)
+        }
+        xhr.open("GET", url)
+        xhr.send()
+    }
+
+    function askOxytide() {
+        getJson(oxytideApi + "/api/now", now => {
+            if (!fromOxytide) return
+            if (!now) { oxytideState = null; return }
+            oxytideState = {
+                playing: now.playing, trackId: String(now.track?.id ?? ""), at: Date.now(),
+                positionMs: (now.position ?? 0) * 1000, title: now.track?.title ?? "", artist: now.track?.artist ?? "",
+            }
+            const isKnown = oxytidePayload?.id === oxytideState.trackId && oxytidePayload.status !== "loading"
+            if (now.track && Date.now() - lyricsAskedAt >= (isKnown ? 5000 : 500)) askOxytideForLyrics()
+        })
+    }
+
+    function askOxytideForLyrics() {
+        lyricsAskedAt = Date.now()
+        getJson(oxytideApi + "/api/lyrics", (answer, text) => {
+            if (!fromOxytide || !answer || text === oxytideText) return
+            oxytideText = text
+            oxytidePayload = { source: "oxytide", id: String(answer.id ?? ""), status: answer.status,
+                               at: ++oxytideSerial, lyrics: fromApi(answer) }
+        })
+    }
+
+    // The offset moves the lyrics and not the clock, so a click on a line seeks
+    // to where it is sung.
+    function fromApi(answer) {
+        const sung = answer.lines.filter(l => l.text)
+        if (!sung.length) return null
+        const at = s => s - answer.offset
+        const ms = s => Math.round(at(s) * 1000)
+        if (!sung.some(l => l.words.length))
+            return { type: "Line", data: sung.map(l => ({ text: l.text, startTime: at(l.start), endTime: at(l.end) })) }
+        return { type: "Word", data: sung.map(l => ({
+            text: l.text,
+            syllabus: (l.words.length ? l.words : [l]).map(w => ({
+                text: w.text + " ", time: ms(w.start), duration: Math.max(1, ms(w.end) - ms(w.start)), isBackground: false,
+            })),
+        })) }
+    }
+
     readonly property bool connected: state !== null
+    readonly property string hint: connected ? "No synced lyrics for this track"
+        : fromOxytide ? "Lyrics need the API in Oxytide's settings" : "Lyrics need the RadiantBridge plugin in Tidal"
     readonly property bool playing: state?.playing ?? false
     readonly property string trackId: state?.trackId ?? ""
     // { coverUrl, at (epoch ms), spanMs } of TIDAL's last crossfade, from the bridge.
@@ -91,6 +171,8 @@ Singleton {
         const p = payload, s = state
         if (!p || !s || !s.trackId)
             return false
+        if (p.source === "oxytide")
+            return p.id === s.trackId
         const q = p.query ?? {}
         if (p.source === "sylla")
             return String(q.tidal_id ?? "") === s.trackId
@@ -106,12 +188,12 @@ Singleton {
     readonly property bool radiantHasLyrics: matches && (payload.lyrics ?? null) !== null
     readonly property bool radiantHasNone: matches && (payload.lyrics ?? null) === null
 
-    onRadiantHasNoneChanged: if (radiantHasNone) fetchTidal(trackId)
+    onRadiantHasNoneChanged: if (radiantHasNone && !fromOxytide) fetchTidal(trackId)
     onTrackIdChanged: fallbackTimer.restart()
     Timer {
         id: fallbackTimer
         interval: 4000
-        onTriggered: if (!root.matches && root.trackId) root.fetchTidal(root.trackId)
+        onTriggered: if (!root.fromOxytide && !root.matches && root.trackId) root.fetchTidal(root.trackId)
     }
 
     function fetchTidal(id) {
@@ -152,7 +234,7 @@ Singleton {
     property var model: null
     property int fallbackSerial: 0
     onFallbackChanged: fallbackSerial++
-    readonly property string modelKey: trackId + ":" + (radiantHasLyrics ? "r" + payloadText.length + ":" + (payload.at ?? 0)
+    readonly property string modelKey: trackId + ":" + (radiantHasLyrics ? (fromOxytide ? "o" : "r" + payloadText.length) + ":" + (payload.at ?? 0)
         : fallback && fallback.trackId === trackId ? "f" + fallbackSerial : "none")
     onModelKeyChanged: {
         const l = radiantHasLyrics ? payload.lyrics
@@ -198,8 +280,12 @@ Singleton {
         })
     }
 
-    function isTidal(player) {
-        return !!player && (player.identity ?? "").toLowerCase().includes("tidal")
+    function isOxytide(player) {
+        return (player?.identity ?? "").toLowerCase() === "oxytide"
+    }
+
+    function belongTo(player) {
+        return fromOxytide ? isOxytide(player) : (player?.identity ?? "").toLowerCase().includes("tidal")
     }
 
     function progressOf(syllable) {

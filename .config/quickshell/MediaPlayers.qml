@@ -10,7 +10,7 @@ Singleton {
 
     readonly property var preferred: {
         const list = Mpris.players.values ?? []
-        const music = p => /tidal|spotify/.test(p.identity?.toLowerCase() ?? "")
+        const music = p => /tidal|spotify|oxytide/.test(p.identity?.toLowerCase() ?? "")
         const playing = p => p.playbackState === MprisPlaybackState.Playing
         return list.find(p => music(p) && playing(p))
             ?? list.find(playing)
