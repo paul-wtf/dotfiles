@@ -7,6 +7,7 @@
 // at once instead of keeping whichever cover shows more.
 import QtQuick
 import QtQuick.Effects
+import "accent.js" as Accent
 
 Item {
     id: root
@@ -148,45 +149,9 @@ Item {
         }
     }
 
-    // The cover's most prominent vivid colour, lightened to read on a dark
-    // background; accentValid stays false for covers without one (greyscale).
+    // accentValid stays false for covers without a vivid colour.
     property color accent: "white"
     property bool accentValid: false
-
-    function accentOf(d) {
-        const bins = 24
-        const weight = new Array(bins).fill(0)
-        const sx = new Array(bins).fill(0), sy = new Array(bins).fill(0), ss = new Array(bins).fill(0)
-        for (let i = 0; i < d.length; i += 4) {
-            const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255
-            const max = Math.max(r, g, b), min = Math.min(r, g, b)
-            const s = max > 0 ? (max - min) / max : 0
-            if (s < 0.2 || max < 0.15)
-                continue
-            let h = max === r ? (g - b) / (max - min) : max === g ? 2 + (b - r) / (max - min) : 4 + (r - g) / (max - min)
-            h = ((h / 6) % 1 + 1) % 1
-            const w = s * s * max
-            const k = Math.floor(h * bins) % bins
-            weight[k] += w
-            sx[k] += Math.cos(h * 2 * Math.PI) * w
-            sy[k] += Math.sin(h * 2 * Math.PI) * w
-            ss[k] += s * w
-        }
-        let best = -1, bestW = 0
-        for (let k = 0; k < bins; k++) {
-            const w = weight[k] + 0.5 * (weight[(k + bins - 1) % bins] + weight[(k + 1) % bins])
-            if (w > bestW) { bestW = w; best = k }
-        }
-        // Fewer vivid pixels than about 1 % of the sample: no accent.
-        if (best < 0 || bestW < d.length / 4 * 0.01)
-            return null
-        let x = 0, y = 0, s = 0, w = 0
-        for (const k of [(best + bins - 1) % bins, best, (best + 1) % bins]) {
-            x += sx[k]; y += sy[k]; s += ss[k]; w += weight[k]
-        }
-        const hue = ((Math.atan2(y, x) / (2 * Math.PI)) % 1 + 1) % 1
-        return Qt.hsla(hue, Math.min(0.85, Math.max(0.45, s / w)), 0.72, 1)
-    }
 
     // Mean colour of the new cover at 4x4, punched up (art-wave.ts meanColour),
     // and the accent from a 24x24 sample.
@@ -209,10 +174,10 @@ Item {
             const ctx = getContext("2d")
             ctx.clearRect(0, 0, 24, 24)
             ctx.drawImage(pending, 0, 0, 24, 24)
-            const a = root.accentOf(ctx.getImageData(0, 0, 24, 24).data)
+            const a = Accent.accentOf(ctx.getImageData(0, 0, 24, 24).data)
             root.accentValid = a !== null
             if (a !== null)
-                root.accent = a
+                root.accent = Qt.hsla(a.h, a.s, a.l, 1)
 
             ctx.clearRect(0, 0, 24, 24)
             ctx.drawImage(pending, 0, 0, 4, 4)
