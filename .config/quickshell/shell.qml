@@ -213,6 +213,10 @@ ShellRoot {
             dndEnabled: root.dnd
             onDndToggled: root.dnd = !root.dnd
             onOverviewRequested: overview.toggle()
+            // Opened unseen, the overlay would pop up when the game ends.
+            onClaudeRequested: if (!root.mainHidden) root.claudeOpen = !root.claudeOpen
+            onPowerRequested: Quickshell.execDetached(["/bin/sh",
+                Qt.resolvedUrl("scripts/powermenu.sh").toString().replace("file://", "")])
         }
     }
 

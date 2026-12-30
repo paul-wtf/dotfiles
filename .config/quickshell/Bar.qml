@@ -2,7 +2,6 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
 import Quickshell.Services.Mpris
-import Quickshell.Widgets
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
@@ -768,12 +767,15 @@ PanelWindow {
                                 menu: modelData.menu
                                 anchor.window: bar
                             }
-                            IconImage {
+                            TrayIcon {
                                 anchors.fill: parent
                                 source: modelData.icon
+                                inColor: trayMouse.containsMouse || trayMouse.pressed
                             }
                             MouseArea {
+                                id: trayMouse
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 onClicked: mouse => {
                                     if (mouse.button === Qt.RightButton || modelData.onlyMenu) {
@@ -830,7 +832,7 @@ PanelWindow {
                 // Power menu
                 BarButton {
                     icon:      "󰐥"
-                    iconColor: Theme.clrRed
+                    iconColor: Theme.clrSubtext0
                     onClicked: bar.powerMenu()
                 }
             }

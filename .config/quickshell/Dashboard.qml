@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
+import qs.edge
 import qs.status
 
 // Full-screen dashboard for the XENEON EDGE touch strip (2560x720). It sits on
@@ -21,6 +22,8 @@ PanelWindow {
     property bool dndEnabled: false
     signal dndToggled()
     signal overviewRequested()
+    signal claudeRequested()
+    signal powerRequested()
 
     readonly property string font: "JetBrainsMono Nerd Font"
     readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
@@ -48,7 +51,6 @@ PanelWindow {
     }
     Timer { id: backdropOff; interval: 1500; onTriggered: dash.backdrop = false }
 
-    readonly property color cardColor: backdrop ? Qt.rgba(0, 0, 0, 0.32) : Theme.clrSurface0
     readonly property color cardPressed: backdrop ? Qt.rgba(1, 1, 1, 0.12) : Theme.clrSurface1
 
     // ── Playback position ─────────────────────────────────────────────────────
@@ -226,12 +228,7 @@ PanelWindow {
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
     }
 
-    component Card: Rectangle {
-        color: dash.cardColor
-        radius: 16
-    }
-
-    component TouchButton: Rectangle {
+    component TouchButton: EdgeCard {
         id: btn
         property string icon
         property string label
@@ -240,9 +237,12 @@ PanelWindow {
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-        radius: 16
-        color: active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-             : tap.pressed ? dash.cardPressed : dash.cardColor
+        overBackdrop: dash.backdrop
+        pressed: tap.pressed
+        Binding on color {
+            when: btn.active
+            value: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+        }
         border.width: active ? 1 : 0
         border.color: Theme.accent
 
@@ -265,7 +265,7 @@ PanelWindow {
         MouseArea { id: tap; anchors.fill: parent; onClicked: btn.tapped() }
     }
 
-    component StatCard: Card {
+    component StatCard: EdgeCard {
         id: stat
         property string icon
         property string title
@@ -278,6 +278,7 @@ PanelWindow {
         property color tint2
         property real maxValue: 100
 
+        overBackdrop: dash.backdrop
         Layout.fillWidth: true
         Layout.fillHeight: true
 
@@ -319,12 +320,12 @@ PanelWindow {
         anchors { fill: parent; margins: 22 }
         spacing: 22
 
-        // ── Clock and calendar ────────────────────────────────────────────────
+        // ── Clock, status, week, usage and tray ───────────────────────────────
         ColumnLayout {
-            Layout.preferredWidth: 520
+            Layout.preferredWidth: 500
             Layout.fillWidth: false
             Layout.fillHeight: true
-            spacing: 6
+            spacing: 14
 
             Text {
                 text: Qt.formatTime(dash.now, "HH:mm")
@@ -337,55 +338,28 @@ PanelWindow {
                 font { family: dash.font; pixelSize: 22 }
             }
 
-            Card {
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 26
+                StatusChips { maxWidth: parent.width }
+            }
+            WeekStrip {
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+                Layout.preferredHeight: 92
+                now: dash.now
+                overBackdrop: dash.backdrop
+            }
+            UsageCard {
+                Layout.fillWidth: true
+                overBackdrop: dash.backdrop
+                onTapped: dash.claudeRequested()
+            }
+            TrayCard {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.topMargin: 12
-
-                GridLayout {
-                    id: cal
-                    anchors { fill: parent; margins: 14 }
-                    columns: 7
-                    rowSpacing: 2
-                    columnSpacing: 2
-
-                    readonly property int year: dash.now.getFullYear()
-                    readonly property int month: dash.now.getMonth()
-                    // Monday-first offset of the 1st of the month.
-                    readonly property int offset: (new Date(year, month, 1).getDay() + 6) % 7
-                    readonly property int days: new Date(year, month + 1, 0).getDate()
-
-                    Repeater {
-                        model: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-                        Text {
-                            required property string modelData
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            text: modelData
-                            color: Theme.clrSubtext1
-                            font { family: dash.font; pixelSize: 13; bold: true }
-                        }
-                    }
-                    Repeater {
-                        model: 42
-                        Rectangle {
-                            required property int index
-                            readonly property int day: index - cal.offset + 1
-                            readonly property bool inMonth: day >= 1 && day <= cal.days
-                            readonly property bool today: inMonth && day === dash.now.getDate()
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 8
-                            color: today ? Theme.accent : "transparent"
-                            Text {
-                                anchors.centerIn: parent
-                                text: parent.inMonth ? parent.day : ""
-                                color: parent.today ? Theme.clrCrust : Theme.clrText
-                                font { family: dash.font; pixelSize: 15; bold: parent.today }
-                            }
-                        }
-                    }
-                }
+                overBackdrop: dash.backdrop
+                onPowerRequested: dash.powerRequested()
             }
         }
 
@@ -426,9 +400,10 @@ PanelWindow {
         }
 
         // ── Now playing and lyrics ────────────────────────────────────────────
-        Card {
+        EdgeCard {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            overBackdrop: dash.backdrop
 
             Text {
                 anchors.centerIn: parent
