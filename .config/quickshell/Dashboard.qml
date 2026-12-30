@@ -43,8 +43,8 @@ PanelWindow {
         // RadiantLyrics waits before asking TIDAL. 0 still waits for the event
         // loop, so a change of player has settled.
         interval: !RadiantLyrics.belongTo(dash.player) || RadiantLyrics.lyricsMissing ? 0 : 10000
-        // Without a backdrop there is no art, and CoverArt still holds the last cover.
-        running: dash.player !== null && dash.backdrop && !dash.showLyrics && !dash.bigCover
+        // Without art, CoverArt still holds the last cover.
+        running: dash.player !== null && dash.artUrl !== "" && !dash.showLyrics && !dash.bigCover
         onTriggered: dash.bigCover = true
     }
 
