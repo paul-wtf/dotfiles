@@ -633,4 +633,15 @@ PanelWindow {
             }
         }
     }
+
+    // Hyprland focuses the touched monitor before the dashboard sees the finger.
+    // On press, so a control that leads to another monitor on release still wins.
+    // On top, because a MouseArea hides its press from handlers below it.
+    Item {
+        anchors.fill: parent
+        PointHandler {
+            acceptedDevices: PointerDevice.TouchScreen
+            onActiveChanged: if (active) dash.mainFocusRequested()
+        }
+    }
 }
