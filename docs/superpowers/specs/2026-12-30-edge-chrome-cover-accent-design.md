@@ -152,8 +152,8 @@ instead of the accent, so lights never follow the cover. When a source
 becomes active, a label (icon and text) drops out of the frame below its
 segment for about four seconds, on the black `ZenPanelSurface` with concave
 fillets, then retracts. Sources that only live for a moment keep the label
-for their lifetime. The lights take no input; the click actions move to the
-Edge (below). Segment size and spacing are the builder's call.
+for their lifetime. Hovering or clicking a light drops its label for as long as the pointer
+stays on it (added 2026-12-31); the click actions move to the Edge (below). Segment size and spacing are the builder's call.
 
 **Two materials.** Black is the bezel: the frame and the small labels that
 come out of it. Everything larger that opens on the main monitor is a

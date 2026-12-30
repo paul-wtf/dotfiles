@@ -11,8 +11,7 @@ PanelWindow {
     exclusiveZone: -1
     color: "transparent"
 
-    // Leere Input-Region: alle Klicks gehen an die Fenster darunter.
-    mask: Region {}
+    mask: Region { item: lights.item?.hoverZone ?? null }
 
     WlrLayershell.layer: WlrLayer.Top
 
@@ -26,6 +25,7 @@ PanelWindow {
     Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: frame.t; color: Theme.frameBg }
 
     Loader {
+        id: lights
         anchors.fill: parent
         active: Theme.edgeMode
         sourceComponent: StatusLights { suppressed: !frame.visible }

@@ -14,6 +14,10 @@ Item {
 
     readonly property int rowX: Math.round((width - activeCount * (segmentWidth + spacing) + spacing) / 2)
 
+    // The frame takes pointer input only here; everything else stays click-through.
+    readonly property Item hoverZone: zone
+    property StatusSource peeked: null
+
     property StatusSource current: null
     readonly property real currentCentre:
         rowX + lit.indexOf(current) * (segmentWidth + spacing) + segmentWidth / 2
@@ -25,7 +29,7 @@ Item {
     readonly property color tint: Theme.lightColor(tone)
 
     function show(source: StatusSource) {
-        if (suppressed || !StatusSources.settled || !source.ready) return
+        if (suppressed || peeked || !StatusSources.settled || !source.ready) return
         current = source
         Qt.callLater(sync)
         if (source.brief) hold.stop()
@@ -37,7 +41,22 @@ Item {
         }
     }
 
+    function peek(source: StatusSource) {
+        if (suppressed) return
+        leave.stop()
+        peeked = source
+        current = source
+        Qt.callLater(sync)
+        hold.stop()
+        if (!open) {
+            open = true
+            slide.to = 0
+            slide.restart()
+        }
+    }
+
     function retract() {
+        peeked = null
         hold.stop()
         open = false
         slide.to = -label.height
@@ -59,8 +78,10 @@ Item {
     onSuppressedChanged: {
         if (!suppressed) return
         hold.stop()
+        leave.stop()
         slide.stop()
         open = false
+        peeked = null
         current = null
         label.y = -label.height
     }
@@ -70,6 +91,13 @@ Item {
         function onIconChanged() { Qt.callLater(root.sync) }
         function onTextChanged() { Qt.callLater(root.sync) }
         function onActiveChanged() { if (!root.current.active) root.retract() }
+    }
+
+    // Moving from one light to the next must not close the label in between.
+    Timer {
+        id: leave
+        interval: 150
+        onTriggered: root.retract()
     }
 
     Timer {
@@ -110,6 +138,28 @@ Item {
                     function onActiveChanged() { if (light.modelData.active) root.show(light.modelData) }
                 }
             }
+        }
+    }
+
+    Item {
+        id: zone
+        x: root.rowX - root.spacing / 2
+        width: root.activeCount > 0 ? root.activeCount * (root.segmentWidth + root.spacing) : 0
+        height: Theme.frameThickness
+
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            function point() {
+                const i = Math.floor(mouseX / (root.segmentWidth + root.spacing))
+                const source = root.lit[Math.max(0, Math.min(root.activeCount - 1, i))]
+                if (source && source !== root.peeked) root.peek(source)
+                else leave.stop()
+            }
+            onEntered: point()
+            onPositionChanged: point()
+            onPressed: point()
+            onExited: leave.restart()
         }
     }
 
