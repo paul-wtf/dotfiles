@@ -366,8 +366,10 @@ screenshots with grim.
    the Edge, window border, map, rofi, hyprlock and tower windows agree;
    `hyprctl getoption general:col.active_border` shows the accent; the
    grey cover gives teal; the red one is outside the red band.
-4. Backdrop: a dark cover before and after the shader change is identical
-   in a screenshot diff; a white cover stays under the ceiling.
+4. Backdrop: the backdrop moves and dithers, so two screenshots never
+   match pixel for pixel. Measure luminance instead: a dark cover's mean is
+   the same before and after the shader change; a white cover stays under
+   the ceiling.
 5. Fullscreen game on the main monitor: nothing of the shell is mapped
    there, and a track change does not add frames.
 6. Unplug and replug the Edge: the bar returns and leaves; gaps follow.
