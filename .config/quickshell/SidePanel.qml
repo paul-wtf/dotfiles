@@ -15,7 +15,6 @@ PanelWindow {
     signal closeRequested()
     signal dndToggled()
 
-    screen: Quickshell.screens[0]
     anchors { top: true; left: true; bottom: true }
     implicitWidth: 300
     color: "transparent"

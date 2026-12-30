@@ -20,7 +20,7 @@ ShellRoot {
 
     // Hidden layers still commit, and every commit makes Hyprland present an
     // extra frame, which breaks VRR under a fullscreen game.
-    // Not mainBar.screen: the bar emits screenChanged each time it is shown,
+    // Not a window's screen: a window emits screenChanged each time it is shown,
     // which would re-trigger this binding through visible.
     readonly property bool mainFullscreen:
         Hyprland.monitorFor(mainScreen)?.activeWorkspace?.hasFullscreen ?? false
@@ -72,29 +72,91 @@ ShellRoot {
         function toggle(): void { overview.toggle() }
     }
 
-    Bar {
-        id: mainBar
-        screen: root.mainScreen
-        visible: !root.mainHidden
-        onClosed: root.mainClosed = true
-        onScreenChanged: if (root.mainClosed) Qt.callLater(() => root.mainClosed = false)
-        edgeMode: root.edgeScreen !== null && !mainBar.isLaptop
-        onPanelToggled: root.sidePanelOpen = !root.sidePanelOpen
-        onStatsToggled: root.statsOpen     = !root.statsOpen
-        onMusicToggled: root.musicOpen     = !root.musicOpen
-        onClaudeToggled: provider => {
-            if (root.claudeOpen && root.usageProvider === provider) {
-                root.claudeOpen = false
-            } else {
-                root.usageProvider = provider
-                root.claudeOpen = true
+    readonly property var edgeScreen: Quickshell.screens.find(s => s.name === "DP-3") ?? null
+    readonly property bool edgeMode: edgeScreen !== null && !Host.isLaptop
+    Binding { target: StatusPolling; property: "enabled"; value: root.edgeMode }
+
+    // With the Edge as bar, the main monitor has no bar and nothing that docks to it.
+    readonly property var mainBar: barLoader.item?.bar ?? null
+    LazyLoader {
+        id: barLoader
+        active: !root.edgeMode
+
+        Scope {
+            property alias bar: barWindow
+
+            Bar {
+                id: barWindow
+                screen: root.mainScreen
+                visible: !root.mainHidden
+                onPanelToggled: root.sidePanelOpen = !root.sidePanelOpen
+                onStatsToggled: root.statsOpen     = !root.statsOpen
+                onMusicToggled: root.musicOpen     = !root.musicOpen
+                onClaudeToggled: provider => {
+                    if (root.claudeOpen && root.usageProvider === provider) {
+                        root.claudeOpen = false
+                    } else {
+                        root.usageProvider = provider
+                        root.claudeOpen = true
+                    }
+                }
+            }
+
+            StatsOverlay {
+                visible:    !root.mainHidden
+                statsOpen:  root.statsOpen
+                panelWidth: barWindow.centerIslandWidth
+            }
+
+            MusicOverlay {
+                visible:       !root.mainHidden
+                musicOpen:     root.musicOpen
+                islandX:       barWindow.musicIslandX
+                islandWidth:   barWindow.musicIslandWidth
+                player:        barWindow.activePlayer
+                trackPosition: barWindow.trackPosition
+                trackLength:   barWindow.trackLength
+            }
+
+            // Klick außerhalb schließt MusicOverlay
+            PanelWindow {
+                screen: root.mainScreen
+                anchors { top: true; left: true; right: true; bottom: true }
+                margins { top: Theme.overlayTop }
+                exclusiveZone: -1
+                color: "transparent"
+                visible: root.musicOpen
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.musicOpen = false
+                }
+            }
+
+            // Klick außerhalb schließt StatsOverlay
+            PanelWindow {
+                screen: root.mainScreen
+                anchors { top: true; left: true; right: true; bottom: true }
+                margins { top: Theme.overlayTop }
+                exclusiveZone: -1
+                color: "transparent"
+                visible: root.statsOpen
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.statsOpen = false
+                }
             }
         }
     }
 
-    Frame { visible: !root.mainHidden }
+    Frame {
+        screen: root.mainScreen
+        visible: !root.mainHidden
+        onClosed: root.mainClosed = true
+        onScreenChanged: if (root.mainClosed) Qt.callLater(() => root.mainClosed = false)
+    }
 
     SidePanel {
+        screen: root.mainScreen
         panelOpen: root.sidePanelOpen
         notifServer: notifServer
         dndEnabled: root.dnd
@@ -104,94 +166,40 @@ ShellRoot {
 
     NotificationPopup {
         notifServer: notifServer
-        barScreen:   mainBar.screen
+        barScreen:   root.mainScreen
         // Popups under a fullscreen game would also cost VRR, see mainFullscreen.
         suppressed:  root.dnd || root.mainFullscreen
     }
 
     Osd {
-        screen: mainBar.screen
+        screen: root.mainScreen
         trackQuiet: root.dnd || root.mainFullscreen
     }
 
-    readonly property var edgeScreen: Quickshell.screens.find(s => s.name === "DP-3") ?? null
     LazyLoader {
         active: root.edgeScreen !== null
         Dashboard {
             screen: root.edgeScreen
-            cpuUsage: mainBar.cpuUsage;  cpuTemp: mainBar.cpuTemp
-            cpuClock: mainBar.cpuClock;  cpuPower: mainBar.cpuPower
-            gpuUsage: mainBar.gpuUsage;  gpuTemp: mainBar.gpuTemp
-            gpuClock: mainBar.gpuClock;  gpuPower: mainBar.gpuPower
-            ramUsed:  mainBar.ramUsed
-            netDown:  mainBar.netDown;   netUp: mainBar.netUp
-            cpuHistory:     mainBar.cpuHistory
-            gpuHistory:     mainBar.gpuHistory
-            ramHistory:     mainBar.ramHistory
-            netDownHistory: mainBar.netDownHistory
-            netUpHistory:   mainBar.netUpHistory
-            player:        mainBar.activePlayer
-            trackLength:   mainBar.trackLength
+            player: MediaPlayers.active
             dndEnabled: root.dnd
             onDndToggled: root.dnd = !root.dnd
             onOverviewRequested: overview.toggle()
         }
     }
 
-    StatsOverlay {
-        visible:        !root.mainHidden
-        statsOpen:      root.statsOpen
-        panelWidth:     mainBar.centerIslandWidth
-
-        cpuUsage:  mainBar.cpuUsage
-        cpuClock:  mainBar.cpuClock
-        cpuPower:  mainBar.cpuPower
-        cpuTemp:   mainBar.cpuTemp
-        ramUsed:   mainBar.ramUsed
-        gpuUsage:  mainBar.gpuUsage
-        gpuClock:  mainBar.gpuClock
-        gpuPower:  mainBar.gpuPower
-        gpuTemp:   mainBar.gpuTemp
-        gpuVram:   mainBar.gpuVram
-        netDown:   mainBar.netDown
-        netUp:     mainBar.netUp
-
-        cpuHistory:     mainBar.cpuHistory
-        gpuHistory:     mainBar.gpuHistory
-        ramHistory:     mainBar.ramHistory
-        netDownHistory: mainBar.netDownHistory
-        netDownMax:     mainBar.netDownMax
-    }
-
-    MusicOverlay {
-        visible:       !root.mainHidden
-        musicOpen:     root.musicOpen
-        islandX:       mainBar.musicIslandX
-        islandWidth:   mainBar.musicIslandWidth
-        player:        mainBar.activePlayer
-        trackPosition: mainBar.trackPosition
-        trackLength:   mainBar.trackLength
-    }
-
     ClaudeOverlay {
         visible:         !root.mainHidden
         claudeOpen:      root.claudeOpen
-        islandX:         mainBar.claudeIslandX
-        islandWidth:     mainBar.claudeIslandWidth
+        centred:         root.mainBar === null
+        islandX:         root.mainBar?.claudeIslandX ?? 0
+        islandWidth:     root.mainBar?.claudeIslandWidth ?? 200
         provider:        root.usageProvider
         onProviderSelected: p => root.usageProvider = p
-        claudeLimits:    mainBar.claudeLimits
-        claudeFetchedAt: mainBar.claudeFetchedAt
-        claudeStale:     mainBar.claudeStale
-        agyLimits:       mainBar.agyLimits
-        agyFetchedAt:    mainBar.agyFetchedAt
-        agyStale:        mainBar.agyStale
-        stats:           mainBar.usageStats
     }
 
     // Klick außerhalb schließt ClaudeOverlay
     PanelWindow {
-        screen: mainBar.screen
+        screen: root.mainScreen
         anchors { top: true; left: true; right: true; bottom: true }
         margins { top: Theme.overlayTop }
         exclusiveZone: -1
@@ -203,37 +211,9 @@ ShellRoot {
         }
     }
 
-    // Klick außerhalb schließt MusicOverlay
-    PanelWindow {
-        screen: mainBar.screen
-        anchors { top: true; left: true; right: true; bottom: true }
-        margins { top: Theme.overlayTop }
-        exclusiveZone: -1
-        color: "transparent"
-        visible: root.musicOpen
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.musicOpen = false
-        }
-    }
-
-    // Klick außerhalb schließt StatsOverlay
-    PanelWindow {
-        screen: mainBar.screen
-        anchors { top: true; left: true; right: true; bottom: true }
-        margins { top: Theme.overlayTop }
-        exclusiveZone: -1
-        color: "transparent"
-        visible: root.statsOpen
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.statsOpen = false
-        }
-    }
-
     // Dismiss overlay for SidePanel
     PanelWindow {
-        screen: Quickshell.screens[0]
+        screen: root.mainScreen
         anchors {
             top: true
             left: true

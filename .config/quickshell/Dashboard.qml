@@ -12,22 +12,11 @@ import qs.status
 PanelWindow {
     id: dash
 
-    property string cpuUsage: "0";  property string cpuTemp: "0"
-    property string cpuClock: "";   property string cpuPower: ""
-    property string gpuUsage: "0";  property string gpuTemp: "0"
-    property string gpuClock: "";   property string gpuPower: ""
-    property string ramUsed:  "0.0"
-    property string netDown:  "0K"; property string netUp: "0K"
-    property var  cpuHistory:     []
-    property var  gpuHistory:     []
-    property var  ramHistory:     []
-    property var  netDownHistory: []
-    property var  netUpHistory:   []
     // Down and up share one scale.
-    readonly property real netMax: Math.max(1, ...netDownHistory, ...netUpHistory) * 1.2
+    readonly property real netMax: Math.max(1, ...SysStats.netDownHistory, ...SysStats.netUpHistory) * 1.2
 
     property var  player: null
-    property real trackLength: 0
+    readonly property real trackLength: player?.length ?? 0
 
     property bool dndEnabled: false
     signal dndToggled()
@@ -424,11 +413,11 @@ PanelWindow {
                 rowSpacing: 14
                 columnSpacing: 14
 
-                StatCard { icon: "󰻠"; title: "CPU"; tint: Theme.clrGreen; value: dash.cpuUsage + "%"; detail: dash.details(dash.cpuClock, dash.cpuPower, dash.cpuTemp); history: dash.cpuHistory }
-                StatCard { icon: "󰢮"; title: "GPU"; tint: Theme.clrTeal; value: dash.gpuUsage + "%"; detail: dash.details(dash.gpuClock, dash.gpuPower, dash.gpuTemp); history: dash.gpuHistory }
-                StatCard { icon: "󰍛"; title: "RAM"; tint: Theme.clrMauve; value: dash.ramUsed + " GB"; detail: ""; history: dash.ramHistory; maxValue: 64 }
-                StatCard { icon: "󰈀"; title: "NET"; tint: Theme.clrBlue; value: "↓ " + dash.netDown; detail: "↑ " + dash.netUp + "  "; history: dash.netDownHistory; maxValue: dash.netMax
-                           history2: dash.netUpHistory; tint2: Theme.clrPeach }
+                StatCard { icon: "󰻠"; title: "CPU"; tint: Theme.clrGreen; value: SysStats.cpuUsage + "%"; detail: dash.details(SysStats.cpuClock, SysStats.cpuPower, SysStats.cpuTemp); history: SysStats.cpuHistory }
+                StatCard { icon: "󰢮"; title: "GPU"; tint: Theme.clrTeal; value: SysStats.gpuUsage + "%"; detail: dash.details(SysStats.gpuClock, SysStats.gpuPower, SysStats.gpuTemp); history: SysStats.gpuHistory }
+                StatCard { icon: "󰍛"; title: "RAM"; tint: Theme.clrMauve; value: SysStats.ramUsed + " GB"; detail: ""; history: SysStats.ramHistory; maxValue: 64 }
+                StatCard { icon: "󰈀"; title: "NET"; tint: Theme.clrBlue; value: "↓ " + SysStats.netDown; detail: "↑ " + SysStats.netUp + "  "; history: SysStats.netDownHistory; maxValue: dash.netMax
+                           history2: SysStats.netUpHistory; tint2: Theme.clrPeach }
             }
 
             RowLayout {

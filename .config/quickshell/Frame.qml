@@ -9,13 +9,6 @@ import QtQuick
 PanelWindow {
     id: frame
 
-    screen: {
-        for (var i = 0; i < Quickshell.screens.length; i++)
-            if (Quickshell.screens[i].name === "HDMI-A-1")
-                return Quickshell.screens[i]
-        return Quickshell.screens[0]
-    }
-
     anchors { top: true; left: true; right: true; bottom: true }
     exclusiveZone: -1
     color: "transparent"

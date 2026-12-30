@@ -10,13 +10,8 @@ PanelWindow {
     property real   islandX:         0
     property real   islandWidth:     200
     property string provider:        "claude"
-    property var    claudeLimits:    []
-    property int    claudeFetchedAt: 0
-    property bool   claudeStale:     false
-    property var    agyLimits:       []
-    property int    agyFetchedAt:    0
-    property bool   agyStale:        false
-    property var    stats:           null
+    // Without a bar there is no island to sit under.
+    property bool   centred:         false
 
     signal providerSelected(string provider)
 
@@ -24,10 +19,10 @@ PanelWindow {
     property string hoverText: ""
 
     readonly property string nfFont:    "JetBrainsMono Nerd Font"
-    readonly property var    limits:    provider === "antigravity" ? agyLimits : claudeLimits
-    readonly property int    fetchedAt: provider === "antigravity" ? agyFetchedAt : claudeFetchedAt
-    readonly property bool   stale:     provider === "antigravity" ? agyStale : claudeStale
-    readonly property var    pstats:    stats ? stats[provider] : null
+    readonly property var    limits:    provider === "antigravity" ? Usage.agyLimits : Usage.claudeLimits
+    readonly property int    fetchedAt: provider === "antigravity" ? Usage.agyFetchedAt : Usage.claudeFetchedAt
+    readonly property bool   stale:     provider === "antigravity" ? Usage.agyStale : Usage.claudeStale
+    readonly property var    pstats:    Usage.usageStats ? Usage.usageStats[provider] : null
     readonly property var    cur:       pstats ? pstats.windows[win] : null
     readonly property real   heatMax: {
         var m = 0
@@ -35,7 +30,7 @@ PanelWindow {
         return m
     }
     readonly property string sourceText: {
-        var r = stats ? stats.remote : null
+        var r = Usage.usageStats ? Usage.usageStats.remote : null
         if (!r) return "nur dieser Rechner"
         var ts = r.fetched_at > 0 ? Qt.formatTime(new Date(r.fetched_at * 1000), "hh:mm") : ""
         if (r.merged) return r.error ? "inkl. devpod, Stand " + ts : "inkl. devpod"
@@ -103,7 +98,7 @@ PanelWindow {
     Item {
         id: panel
 
-        x: Math.max(0, Math.min(
+        x: overlay.centred ? (parent.width - width) / 2 : Math.max(0, Math.min(
                overlay.islandX + (overlay.islandWidth - width) / 2,
                parent.width - width))
         anchors { top: parent.top; bottom: parent.bottom }
