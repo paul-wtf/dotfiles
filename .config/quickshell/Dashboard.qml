@@ -24,6 +24,7 @@ PanelWindow {
     signal overviewRequested()
     signal claudeRequested()
     signal powerRequested()
+    signal specialRequested(string name)
 
     readonly property string font: "JetBrainsMono Nerd Font"
     readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
@@ -363,9 +364,17 @@ PanelWindow {
             }
         }
 
+        WorkspaceMap {
+            Layout.preferredWidth: 540
+            Layout.fillHeight: true
+            overBackdrop: dash.backdrop
+            live: dash.visible
+            onSpecialRequested: name => dash.specialRequested(name)
+        }
+
         // ── System stats and touch buttons ────────────────────────────────────
         ColumnLayout {
-            Layout.preferredWidth: 980
+            Layout.preferredWidth: 418
             Layout.fillWidth: false
             Layout.fillHeight: true
             spacing: 14
@@ -373,7 +382,7 @@ PanelWindow {
             GridLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                columns: 2
+                columns: 1
                 rowSpacing: 14
                 columnSpacing: 14
 
@@ -384,11 +393,13 @@ PanelWindow {
                            history2: SysStats.netUpHistory; tint2: Theme.clrPeach }
             }
 
-            RowLayout {
+            GridLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: false
-                Layout.preferredHeight: 104
-                spacing: 14
+                Layout.preferredHeight: 190
+                columns: 3
+                rowSpacing: 14
+                columnSpacing: 14
 
                 TouchButton { icon: "󰂛"; label: "DND"; active: dash.dndEnabled; onTapped: dash.dndToggled() }
                 TouchButton { icon: "󰅶"; label: "Awake"; active: Awake.on; onTapped: Awake.toggle() }

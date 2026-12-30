@@ -217,6 +217,7 @@ ShellRoot {
             onClaudeRequested: if (!root.mainHidden) root.claudeOpen = !root.claudeOpen
             onPowerRequested: Quickshell.execDetached(["/bin/sh",
                 Qt.resolvedUrl("scripts/powermenu.sh").toString().replace("file://", "")])
+            onSpecialRequested: name => Hyprland.dispatch("hl.dsp.workspace.toggle_special(\"" + name + "\")")
         }
     }
 
