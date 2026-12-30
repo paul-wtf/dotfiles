@@ -333,6 +333,31 @@ if (L > lumaKnee) {
 - [ ] **Step 3: Evaluate and build.** `nix --extra-experimental-features 'nix-command flakes' build -L --no-link ~/git/nixos#nixosConfigurations.desktop.config.system.build.toplevel` and the same for `laptop`, in the background (longer than two minutes); read the output file. Expected: both build. In the built home files, `hyprland.lua` has the new gaps and no `glow`, and `hyprlock.conf` sources the accent file before the first `$accent`.
 - [ ] **Step 4: Commit** `feat(hyprland): one window seam, static zen values and a sliding launcher`, `feat(kitty): 92 % opacity under Hyprland`, `feat(hyprlock): take the accent from the shell`
 
+### Task 16: MangoHud as a strip (runs before Task 15)
+
+Paul asked for this on 2026-12-30 while the plan was being executed and chose variant B from three rendered drafts.
+
+**Files:**
+- Modify: `.config/MangoHud/MangoHud.conf`; in `~/git/nixos`: `hosts/desktop/mangohud.nix`
+- Create: `.config/MangoHud/presets.conf`
+
+**Interfaces:**
+- `MangoHud.conf` holds hotkeys, FPS limits, logging, font and colours, and `preset=1,2,3`. It must not name any row: MangoHud appends those to every preset and lets the main file win over a preset.
+- `presets.conf` holds three states, and `Shift_R+F10` cycles through them:
+  1. One black line, 24 px text, hanging from the middle of the top edge: FPS and frame time, graph, GPU and CPU load with temperature, VRAM, RAM, clock.
+  2. A Mantle sheet at 92 % below the top edge: the above plus FPS average and lows, power, X3D mode, FPS limit, present mode and gamemode.
+  3. The same sheet with every row the HUD shows today.
+- Labels are Overlay1, values Text, the graph `#94e2d5`. FPS changes colour below 60, CPU load turns red from 95 %.
+- The other hotkeys, the FPS limits and the blacklist stay as they are. The network row uses `enp13s0`; the current `enp14s0` does not exist any more.
+- `mangohud.nix` also installs `MangoHud/presets.conf`. Without it MangoHud falls back to its built-in presets.
+
+- [ ] **Step 1: Implement** from the drafts `b.conf` and `b.presets.conf` in `~/.cache/scratch/edge-chrome/hud/`.
+- [ ] **Step 2: Render** all three states with a Vulkan client in the hidden test compositor at 3840x2160, once with three-digit FPS. No text is cut off and MangoHud logs no unknown option.
+- [ ] **Step 3: Build** the desktop configuration. Both files are in the built home directory and `font_file` points to an existing font.
+- [ ] **Step 4: Commit** `feat(mangohud): slim strip with two detail levels` in dotfiles and `feat(desktop): install the MangoHud presets` in nixos.
+
+Paul checks it in a real game in Task 15: the preset hotkey under Proton, HDR, and whether the strip covers a game's compass. `position=top-left` in the first preset moves it to the corner.
+
 ### Task 15: Whole-branch check and hand-over
 
 - [ ] **Step 1:** `bash tests/run.sh` in dotfiles: all pass. Load check clean.
