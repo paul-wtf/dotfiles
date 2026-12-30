@@ -366,7 +366,7 @@ def fetch_remote():
 
 
 def label(limit):
-    base = {"session": "Session", "weekly_all": "Woche", "weekly_scoped": "Woche"}.get(
+    base = {"weekly_all": "Woche", "weekly_scoped": "Woche"}.get(
         limit.get("kind"), limit.get("kind", "?"))
     model = ((limit.get("scope") or {}).get("model") or {}).get("display_name")
     return f"{base} {model}" if model else base
@@ -398,7 +398,7 @@ def limits(response_file=None):
         "percent": l.get("percent") or 0,
         "severity": l.get("severity") or "normal",
         "resets_at": int(parse_ts(l["resets_at"])) if l.get("resets_at") else 0,
-    } for l in data["limits"]]}
+    } for l in data["limits"] if l.get("kind") != "session"]}
 
 
 def agy_limits(response_file=None):

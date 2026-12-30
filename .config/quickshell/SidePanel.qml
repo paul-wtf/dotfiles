@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Services.Mpris
+import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -12,15 +13,19 @@ PanelWindow {
     // Geteilter NotificationServer (Owner: shell.qml) — speist Verlauf + Popups.
     property var notifServer
     property bool dndEnabled: false
+    property bool suppressed: false
     signal closeRequested()
     signal dndToggled()
 
-    screen: Quickshell.screens[0]
     anchors { top: true; left: true; bottom: true }
-    margins { top: Theme.sidePanelMarginTop; left: Theme.sidePanelMarginLeft; bottom: Theme.sidePanelMarginBottom }
+    // With a bar, the bar's exclusive zone already puts the panel below it.
+    margins { top: Theme.sheetInset; left: Theme.sheetInset; bottom: Theme.sheetInset }
     implicitWidth: 300
     color: "transparent"
-    visible: panelOpen || hideTimer.running
+    visible: !suppressed && (panelOpen || hideTimer.running)
+    // Hyprland hands out exclusive zones layer by layer, within one layer in map
+    // order. A bar mapped after the panel would be pushed aside on the same layer.
+    WlrLayershell.layer: WlrLayer.Overlay
 
     onPanelOpenChanged: {
         if (!panelOpen) {
@@ -87,17 +92,11 @@ PanelWindow {
             height: parent.height
             x: panel.panelOpen ? 0 : -parent.width
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            color: Theme.panelBgDeep
+            color: Theme.sheetMode ? Theme.sheetBg : Theme.panelBgDeep
             radius: Theme.panelRadius
-            border { color: Theme.borderColor(0.15); width: Theme.sidePanelBorderWidth }
-
-            // Zen: linke Kante eckig — das Panel geht nahtlos in den Frame über.
-            Rectangle {
-                visible: Theme.zen
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                width: parent.radius
-                color: parent.color
-            }
+            // Linke Kante eckig — das Panel geht nahtlos in den Frame über.
+            topLeftRadius: 0
+            bottomLeftRadius: 0
 
             ColumnLayout {
                 anchors { fill: parent; margins: 14 }

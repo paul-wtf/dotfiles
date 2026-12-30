@@ -24,6 +24,9 @@ Item {
     readonly property vector3d tintColor: Qt.vector3d(0.157, 0.157, 0.235)
     readonly property real tintIntensity: 0.15
     readonly property real rampSeconds: 1.8
+    // Not Radiant Lyrics values: a soft ceiling on relative luminance, so that bright covers stay dark.
+    readonly property real lumaKnee: 0.02
+    readonly property real lumaCeil: 0.03
 
     // The black box behind Radiant's canvas.
     Rectangle { anchors.fill: parent; color: "black" }
@@ -277,6 +280,8 @@ Item {
         property real contrast: root.contrast
         property real brightness: root.brightness
         property real canvasOpacity: root.canvasOpacity
+        property real lumaKnee: root.lumaKnee
+        property real lumaCeil: root.lumaCeil
         fragmentShader: Qt.resolvedUrl("shaders/kawarp-output.frag.qsb")
     }
 }

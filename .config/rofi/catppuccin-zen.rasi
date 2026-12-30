@@ -12,7 +12,6 @@
     footer-bg:      #11111b66;
     border-width:   0px;
     border-color:   transparent;
-    radius:         20px;
     radius-element: 12px;
 }
 
@@ -21,3 +20,6 @@
 element-text {
     highlight:      bold #94e2d5;
 }
+
+// Written by Quickshell. A plain @import warns in the menu while it is missing.
+?import "~/.local/state/quickshell/rofi-live.rasi"

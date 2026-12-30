@@ -36,6 +36,12 @@ Singleton {
         }
     }
 
+    // TIDAL covers in the size Radiant uses for each spot (160 for the backdrop),
+    // so the crossfade's URL and the track's own compare equal.
+    function tidalArt(url, res) {
+        return String(url).replace(/^(https:\/\/resources\.tidal\.com\/images\/.+\/)\d+x\d+/, "$1" + res + "x" + res)
+    }
+
     Timer {
         id: hold
         interval: 1200

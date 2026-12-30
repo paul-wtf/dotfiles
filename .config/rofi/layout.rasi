@@ -6,12 +6,12 @@
 
 window {
     width:            680px;
-    location:         center;
-    anchor:           center;
+    location:         north;
+    anchor:           north;
     background-color: @bg;
     border:           @border-width;
     border-color:     @border-color;
-    border-radius:    @radius;
+    border-radius:    0px 0px 20px 20px;
     padding:          0px;
 }
 

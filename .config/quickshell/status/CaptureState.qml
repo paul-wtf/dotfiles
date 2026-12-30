@@ -10,7 +10,13 @@ Singleton {
     property bool recording: false
     property bool streaming: false
     property bool graceOver: false
+    property bool primed: false
     readonly property bool replayOff: !replay && !recording && !streaming && graceOver
+
+    Connections {
+        target: StatusPolling
+        function onEnabledChanged() { root.primed = false }
+    }
 
     Timer {
         interval: 60000
@@ -37,6 +43,7 @@ Singleton {
                     root.replay = s.replay === true
                     root.recording = s.recording === true
                     root.streaming = s.streaming === true
+                    root.primed = true
                 } catch (e) {}
             }
         }

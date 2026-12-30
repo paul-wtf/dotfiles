@@ -10,13 +10,8 @@ PanelWindow {
     property real   islandX:         0
     property real   islandWidth:     200
     property string provider:        "claude"
-    property var    claudeLimits:    []
-    property int    claudeFetchedAt: 0
-    property bool   claudeStale:     false
-    property var    agyLimits:       []
-    property int    agyFetchedAt:    0
-    property bool   agyStale:        false
-    property var    stats:           null
+    // Without a bar there is no island to sit under.
+    property bool   centred:         false
 
     signal providerSelected(string provider)
 
@@ -24,10 +19,10 @@ PanelWindow {
     property string hoverText: ""
 
     readonly property string nfFont:    "JetBrainsMono Nerd Font"
-    readonly property var    limits:    provider === "antigravity" ? agyLimits : claudeLimits
-    readonly property int    fetchedAt: provider === "antigravity" ? agyFetchedAt : claudeFetchedAt
-    readonly property bool   stale:     provider === "antigravity" ? agyStale : claudeStale
-    readonly property var    pstats:    stats ? stats[provider] : null
+    readonly property var    limits:    provider === "antigravity" ? Usage.agyLimits : Usage.claudeLimits
+    readonly property int    fetchedAt: provider === "antigravity" ? Usage.agyFetchedAt : Usage.claudeFetchedAt
+    readonly property bool   stale:     provider === "antigravity" ? Usage.agyStale : Usage.claudeStale
+    readonly property var    pstats:    Usage.usageStats ? Usage.usageStats[provider] : null
     readonly property var    cur:       pstats ? pstats.windows[win] : null
     readonly property real   heatMax: {
         var m = 0
@@ -35,7 +30,7 @@ PanelWindow {
         return m
     }
     readonly property string sourceText: {
-        var r = stats ? stats.remote : null
+        var r = Usage.usageStats ? Usage.usageStats.remote : null
         if (!r) return "nur dieser Rechner"
         var ts = r.fetched_at > 0 ? Qt.formatTime(new Date(r.fetched_at * 1000), "hh:mm") : ""
         if (r.merged) return r.error ? "inkl. devpod, Stand " + ts : "inkl. devpod"
@@ -76,15 +71,8 @@ PanelWindow {
     }
 
     // ── Fenster ──────────────────────────────────────────────────────────────
-    screen: {
-        for (var i = 0; i < Quickshell.screens.length; i++)
-            if (Quickshell.screens[i].name === "HDMI-A-1")
-                return Quickshell.screens[i]
-        return Quickshell.screens[0]
-    }
-
     anchors { top: true; left: true; right: true }
-    margins { top: Theme.overlayTop; left: 12; right: 12 }
+    margins { top: Theme.topInset; left: 12; right: 12 }
     exclusiveZone: -1
     color: "transparent"
     // The click-outside catcher maps on open, so on the same layer it would
@@ -92,26 +80,27 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     implicitHeight: claudeOpen ? content.implicitHeight + 28 : 4
     Behavior on implicitHeight { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
+    // The window spans the screen: clicks beside the panel belong to the catcher below.
+    mask: Region { item: panel }
 
     ZenPanelSurface {
         targetX:     panel.x
         targetWidth: panel.width
         panelHeight: panel.height
         open:        overlay.claudeOpen
+        fillColor:   Theme.sheetMode ? Theme.sheetBg : Theme.panelBg
+        fillets:     !Theme.sheetMode
     }
 
-    Rectangle {
+    Item {
         id: panel
 
-        x: Math.max(0, Math.min(
+        x: overlay.centred ? (parent.width - width) / 2 : Math.max(0, Math.min(
                overlay.islandX + (overlay.islandWidth - width) / 2,
                parent.width - width))
         anchors { top: parent.top; bottom: parent.bottom }
         width: Math.max(overlay.islandWidth, 560)
 
-        radius: Theme.radius
-        color:  Theme.zen ? "transparent" : Theme.panelBg
-        border  { color: Theme.borderColor(0.55); width: Theme.overlayBorderWidth }
         clip:   true
         opacity: overlay.claudeOpen ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }

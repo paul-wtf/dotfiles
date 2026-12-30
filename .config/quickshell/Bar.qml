@@ -2,11 +2,9 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
 import Quickshell.Services.Mpris
-import Quickshell.Widgets
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
-import qs.status
 
 PanelWindow {
     id: bar
@@ -21,44 +19,12 @@ PanelWindow {
     function launchRofi() { rofiProc.running = true }
 
     anchors { top: true; left: true; right: true }
-    margins { top: Theme.barMargin; left: Theme.barMargin; right: Theme.barMargin }
     implicitHeight: Theme.barHeight
     exclusiveZone:  Theme.barHeight
     color: Theme.barBg
 
-    // ── Stats state ──────────────────────────────────────────────────────────
-    property string cpuUsage:  "0"
-    property string cpuClock:  "0MHz"
-    property string cpuPower:  "0W"
-    property string cpuTemp:   "0"
-    property string ramUsed:   "0.0"
-    property string gpuUsage:  "0"
-    property string gpuClock:  "0MHz"
-    property string gpuPower:  "0W"
-    property string gpuTemp:   "0"
-    property string gpuVram:   "0M"
-    property string netDown:   "0K"
-    property string netUp:     "0K"
     property string clockTime:   Qt.formatTime(new Date(), "hh:mm")
     property string windowTitle: ""
-    property string windowClass: ""
-    readonly property string windowIcon: {
-        if (!edgeMode || windowClass.length === 0) return ""
-        const entry = DesktopEntries.heuristicLookup(windowClass)
-        return Quickshell.iconPath(entry?.icon ?? "", true)
-    }
-
-    // ── Host ─────────────────────────────────────────────────────────────────
-    // Auf dem Laptop wird die Media-Island ausgeblendet (zu wenig Platz).
-    property bool isLaptop: false
-    property bool edgeMode: false
-    Binding { target: StatusPolling; property: "enabled"; value: bar.edgeMode }
-    Process {
-        id: hostnameProc
-        command: ["/bin/sh", "-c", "hostname"]
-        running: true
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => { if (d.trim()) bar.isLaptop = (d.trim() === "paul-laptop") } }
-    }
 
     // ── Battery (nur Laptop) ───────────────────────────────────────────────────
     property int    batteryCapacity:   -1   // -1 = kein Akku / noch nicht gelesen
@@ -112,7 +78,7 @@ PanelWindow {
         return Theme.clrText
     }
 
-    // ── Graph history ────────────────────────────────────────────────────────
+    // ── Stats overlay ────────────────────────────────────────────────────────
     signal statsToggled()
     readonly property real centerIslandWidth: centerIsland.width
 
@@ -125,119 +91,6 @@ PanelWindow {
     signal claudeToggled(string provider)
     readonly property real claudeIslandX:     claudeIsland.x
     readonly property real claudeIslandWidth: claudeIsland.width
-    property var  claudeLimits:    []
-    property int  claudeFetchedAt: 0
-    property bool claudeStale:     false
-    property var  agyLimits:       []
-    property int  agyFetchedAt:    0
-    property bool agyStale:        false
-    property var  usageStats:      null
-
-    function claudePercent(label) {
-        for (var i = 0; i < claudeLimits.length; i++)
-            if (claudeLimits[i].label === label) return Math.round(claudeLimits[i].percent) + "%"
-        return "–"
-    }
-    function agyPercent(suffix) {
-        var max = -1
-        for (var i = 0; i < agyLimits.length; i++)
-            if (agyLimits[i].label.endsWith(" " + suffix))
-                max = Math.max(max, agyLimits[i].percent)
-        return max >= 0 ? Math.round(max) + "%" : "–"
-    }
-    function limitsColor(list) {
-        var c = Theme.clrText
-        for (var i = 0; i < list.length; i++) {
-            var s = list[i].severity
-            if (s === "warning") c = Theme.clrYellow
-            else if (s !== "normal") return Theme.clrRed
-        }
-        return c
-    }
-    readonly property color claudeColor: limitsColor(claudeLimits)
-    readonly property color agyColor:    limitsColor(agyLimits)
-
-    readonly property string claudeScript:
-        Qt.resolvedUrl("scripts/claude-usage.py").toString().replace("file://", "")
-    Process {
-        id: claudeStatsProc
-        command: ["python3", bar.claudeScript, "stats"]
-        running: true
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => {
-            try { bar.usageStats = JSON.parse(d) } catch (e) {} } }
-    }
-    Process {
-        id: claudeLimitsProc
-        command: ["python3", bar.claudeScript, "limits"]
-        running: true
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => {
-            try {
-                var r = JSON.parse(d)
-                bar.claudeStale = !r.ok
-                if (r.ok) { bar.claudeLimits = r.limits; bar.claudeFetchedAt = r.fetched_at }
-            } catch (e) {} } }
-    }
-    Process {
-        id: agyLimitsProc
-        command: ["python3", bar.claudeScript, "agy-limits"]
-        running: true
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => {
-            try {
-                var r = JSON.parse(d)
-                bar.agyStale = !r.ok
-                if (r.ok) { bar.agyLimits = r.limits; bar.agyFetchedAt = r.fetched_at }
-            } catch (e) {} } }
-    }
-    Process {
-        id: remoteProc
-        command: ["python3", bar.claudeScript, "fetch-remote"]
-        running: true
-        onExited: if (!claudeStatsProc.running) claudeStatsProc.running = true
-    }
-    Timer {
-        interval: 120000; running: true; repeat: true
-        onTriggered: if (!claudeStatsProc.running) claudeStatsProc.running = true
-    }
-    // The usage endpoint is rate-limited.
-    Timer {
-        interval: 300000; running: true; repeat: true
-        onTriggered: {
-            if (!claudeLimitsProc.running) claudeLimitsProc.running = true
-            if (!agyLimitsProc.running) agyLimitsProc.running = true
-        }
-    }
-    Timer {
-        interval: 600000; running: true; repeat: true
-        onTriggered: if (!remoteProc.running) remoteProc.running = true
-    }
-    property var  cpuHistory:      []
-    property var  gpuHistory:      []
-    property var  ramHistory:      []
-    property var  netDownHistory:  []
-    property var  netUpHistory:    []
-
-    property real netDownMax: {
-        if (netDownHistory.length === 0) return 1000
-        var m = 1
-        for (var i = 0; i < netDownHistory.length; i++)
-            if (netDownHistory[i] > m) m = netDownHistory[i]
-        return m * 1.2
-    }
-
-    function appendHistory(arr, val) {
-        var a = arr.slice()
-        a.push(val)
-        if (a.length > 60) a.shift()
-        return a
-    }
-
-    function parseNetKB(s) {
-        if (!s) return 0
-        var n = parseFloat(s) || 0
-        if (s.indexOf("G") !== -1) return n * 1024 * 1024
-        if (s.indexOf("M") !== -1) return n * 1024
-        return n
-    }
 
     // ── Visualizer state ─────────────────────────────────────────────────────
     property var  barValues:   []
@@ -262,7 +115,7 @@ PanelWindow {
         id: cavaProc
         command: ["cava", "-p",
                   Qt.resolvedUrl("scripts/cava-bar.ini").toString().replace("file://", "")]
-        running: !bar.edgeMode
+        running: true
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: d => {
@@ -271,19 +124,14 @@ PanelWindow {
                     bar.barValues = parts.map(v => Math.max(0, parseInt(v) || 0))
             }
         }
-        onRunningChanged: if (!running && !bar.edgeMode) cavaRestartTimer.restart()
-    }
-
-    Connections {
-        target: bar
-        function onEdgeModeChanged() { cavaProc.running = !bar.edgeMode }
+        onRunningChanged: if (!running) cavaRestartTimer.restart()
     }
 
     Timer {
         id: cavaRestartTimer
         interval: 1000
         repeat: false
-        onTriggered: if (!bar.edgeMode) cavaProc.running = true
+        onTriggered: cavaProc.running = true
     }
 
     // ── MPRIS ─────────────────────────────────────────────────────────────────
@@ -325,75 +173,6 @@ PanelWindow {
         onTriggered: bar.clockTime = Qt.formatTime(new Date(), "hh:mm")
     }
 
-    // ── Stat processes ───────────────────────────────────────────────────────
-    Process {
-        id: cpuUsageProc
-        command: ["/bin/sh", Qt.resolvedUrl("scripts/cpu-usage.sh").toString().replace("file://", "")]
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => { if (d.trim()) { bar.cpuUsage = d.trim(); bar.cpuHistory = bar.appendHistory(bar.cpuHistory, parseFloat(d.trim()) || 0) } } }
-    }
-    Process {
-        id: cpuClockProc
-        command: ["/bin/sh", Qt.resolvedUrl("scripts/cpu-clock.sh").toString().replace("file://", "")]
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => { if (d.trim()) bar.cpuClock = d.trim() } }
-    }
-    Process {
-        id: cpuPowerProc
-        command: ["/bin/sh", Qt.resolvedUrl("scripts/cpu-power.sh").toString().replace("file://", "")]
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => { if (d.trim()) bar.cpuPower = d.trim() } }
-    }
-    Process {
-        id: cpuTempProc
-        command: ["/bin/sh", Qt.resolvedUrl("scripts/cpu-temp.sh").toString().replace("file://", "")]
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => { if (d.trim()) bar.cpuTemp = d.trim() } }
-    }
-    Process {
-        id: ramProc
-        command: ["/bin/sh", Qt.resolvedUrl("scripts/ram.sh").toString().replace("file://", "")]
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => { if (d.trim()) { bar.ramUsed = d.trim(); bar.ramHistory = bar.appendHistory(bar.ramHistory, parseFloat(d.trim()) || 0) } } }
-    }
-    Process {
-        id: gpuUsageProc
-        command: ["/bin/sh", Qt.resolvedUrl("scripts/gpu-usage.sh").toString().replace("file://", "")]
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => { if (d.trim()) { bar.gpuUsage = d.trim(); bar.gpuHistory = bar.appendHistory(bar.gpuHistory, parseFloat(d.trim()) || 0) } } }
-    }
-    Process {
-        id: gpuClockProc
-        command: ["/bin/sh", Qt.resolvedUrl("scripts/gpu-clock.sh").toString().replace("file://", "")]
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => { if (d.trim()) bar.gpuClock = d.trim() } }
-    }
-    Process {
-        id: gpuPowerProc
-        command: ["/bin/sh", Qt.resolvedUrl("scripts/gpu-power.sh").toString().replace("file://", "")]
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => { if (d.trim()) bar.gpuPower = d.trim() + "W" } }
-    }
-    Process {
-        id: gpuTempProc
-        command: ["/bin/sh", Qt.resolvedUrl("scripts/gpu-temp.sh").toString().replace("file://", "")]
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => { if (d.trim()) bar.gpuTemp = d.trim() } }
-    }
-    Process {
-        id: gpuVramProc
-        command: ["/bin/sh", Qt.resolvedUrl("scripts/gpu-vram.sh").toString().replace("file://", "")]
-        stdout: SplitParser { splitMarker: "\n"; onRead: d => { if (d.trim()) bar.gpuVram = d.trim() } }
-    }
-    Process {
-        id: netProc
-        command: ["/bin/sh", Qt.resolvedUrl("scripts/net.sh").toString().replace("file://", "")]
-        stdout: SplitParser {
-            splitMarker: "\n"
-            onRead: d => {
-                if (!d.trim()) return
-                var parts = d.trim().split(" ")
-                if (parts.length >= 2) {
-                    bar.netDown = parts[0]
-                    bar.netUp   = parts[1]
-                    bar.netDownHistory = bar.appendHistory(bar.netDownHistory, bar.parseNetKB(parts[0]))
-                    bar.netUpHistory   = bar.appendHistory(bar.netUpHistory,   bar.parseNetKB(parts[1]))
-                }
-            }
-        }
-    }
-
     // ── Battery (nur Laptop; auf dem Desktop liefert das Skript nichts) ────────
     Process {
         id: batteryProc
@@ -421,51 +200,20 @@ PanelWindow {
     // ── Active window title ───────────────────────────────────────────────────
     Process {
         id: winTitleProc
-        command: ["sh", "-c", "hyprctl activewindow -j | jq -r '[.class // \"\", .title // \"\"] | join(\"\\t\")'"]
+        command: ["sh", "-c", "hyprctl activewindow -j | jq -r '.title // \"\"'"]
         running: true
         stdout: SplitParser {
             splitMarker: "\n"
-            onRead: d => {
-                const tab = d.indexOf("\t")
-                bar.windowClass = d.substring(0, tab).trim()
-                bar.windowTitle = d.substring(tab + 1).trim()
-            }
+            onRead: d => bar.windowTitle = d.trim()
         }
     }
 
     Timer {
-        interval: 2000; running: true; repeat: true
+        interval: 2000; running: true; repeat: true; triggeredOnStart: true
         onTriggered: {
-            if (!cpuUsageProc.running) cpuUsageProc.running = true
-            if (!cpuClockProc.running) cpuClockProc.running = true
-            if (!cpuPowerProc.running) cpuPowerProc.running = true
-            if (!cpuTempProc.running)  cpuTempProc.running  = true
-            if (!ramProc.running)      ramProc.running      = true
-            if (!gpuUsageProc.running) gpuUsageProc.running = true
-            if (!gpuClockProc.running) gpuClockProc.running = true
-            if (!gpuPowerProc.running) gpuPowerProc.running = true
-            if (!gpuTempProc.running)  gpuTempProc.running  = true
-            if (!gpuVramProc.running)  gpuVramProc.running  = true
-            if (!netProc.running)      netProc.running      = true
             if (!batteryProc.running)  batteryProc.running  = true
             if (!winTitleProc.running) winTitleProc.running = true
         }
-    }
-
-    Component.onCompleted: {
-        cpuUsageProc.running = true
-        cpuClockProc.running = true
-        cpuPowerProc.running = true
-        cpuTempProc.running  = true
-        ramProc.running      = true
-        gpuUsageProc.running = true
-        gpuClockProc.running = true
-        gpuPowerProc.running = true
-        gpuTempProc.running  = true
-        gpuVramProc.running  = true
-        netProc.running      = true
-        batteryProc.running  = true
-        winTitleProc.running = true
     }
 
     // ── Layout ───────────────────────────────────────────────────────────────
@@ -473,13 +221,10 @@ PanelWindow {
         anchors.fill: parent
 
         // ── Left island: Workspaces + Buttons ───────────────────────────────
-        Rectangle {
+        Item {
             id: leftIsland
             anchors { left: parent.left; top: parent.top; topMargin: 2 }
             height: 40
-            radius: Theme.radius
-            color: Theme.islandBg
-            border { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
             clip: true
             width: leftRow.implicitWidth + 16
 
@@ -488,7 +233,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 spacing: 4
 
-                // Gemeinsames, sortiertes Workspace-Modell (IDs 1–10)
+                // Sortiertes Workspace-Modell (IDs 1–10)
                 Item {
                     id: wsHolder
                     property var wsList: {
@@ -511,40 +256,8 @@ PanelWindow {
                     visible: false
                 }
 
-                // ── Klassische Pills (Mocha / Liquidglass) ────────────────────
-                Row {
-                    spacing: 4
-                    visible: !Theme.zen && !bar.edgeMode
-                    Layout.alignment: Qt.AlignVCenter
-
-                    Repeater {
-                        model: wsHolder.wsList
-                        delegate: Rectangle {
-                            required property var modelData
-                            property bool isActive: Hyprland.focusedMonitor &&
-                                Hyprland.focusedMonitor.activeWorkspace &&
-                                Hyprland.focusedMonitor.activeWorkspace.id === modelData.id
-                            width: 28; height: 28
-                            radius: 6
-                            color: isActive ? Theme.clrSky : Theme.clrSurface0
-                            Text {
-                                anchors.centerIn: parent
-                                text:  modelData.id
-                                color: parent.isActive ? Theme.clrBase : Theme.clrSubtext0
-                                font  { family: "JetBrainsMono Nerd Font"; pixelSize: 13; bold: parent.isActive }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: Hyprland.dispatch("workspace " + modelData.id)
-                                cursorShape: Qt.PointingHandCursor
-                            }
-                        }
-                    }
-                }
-
-                // ── Zen: Capsule mit gleitendem Teal-Indikator ────────────────
+                // ── Capsule mit gleitendem Akzent-Indikator ────────────────────
                 Rectangle {
-                    visible: Theme.zen && !bar.edgeMode
                     Layout.alignment: Qt.AlignVCenter
                     // implicit*, nicht width/height: das RowLayout layoutet nach
                     // impliziter Groesse und wuerde explizite Masse auf 0 druecken.
@@ -593,7 +306,9 @@ PanelWindow {
                                 }
                                 MouseArea {
                                     anchors.fill: parent
-                                    onClicked: Hyprland.dispatch("workspace " + modelData.id)
+                                    // With binds:workspace_back_and_forth, focusing the current
+                                    // workspace would leave it.
+                                    onClicked: if (!parent.isActive) Hyprland.dispatch("hl.dsp.focus({ workspace = " + modelData.id + " })")
                                     cursorShape: Qt.PointingHandCursor
                                 }
                             }
@@ -601,37 +316,27 @@ PanelWindow {
                     }
                 }
 
-                WorkspaceDots {
-                    visible: bar.edgeMode
-                    Layout.alignment: Qt.AlignVCenter
-                    // the zen frame overlay covers the first frameThickness px of the island
-                    Layout.leftMargin: Theme.zen ? Theme.frameThickness - 6 : 0
-                }
-
                 // Side panel toggle
                 BarButton {
                     icon:      "󰍜"
-                    iconColor: Theme.statIcon(Theme.clrBlue)
+                    iconColor: Theme.statIcon
                     onClicked: bar.panelToggled()
                 }
 
                 // Rofi launcher button
                 BarButton {
                     icon:      "󰍉"
-                    iconColor: Theme.statIcon(Theme.clrSky)
+                    iconColor: Theme.statIcon
                     onClicked: bar.launchRofi()
                 }
             }
         }
 
         // ── Window title island ───────────────────────────────────────────────
-        Rectangle {
+        Item {
             id: windowIsland
             anchors { left: leftIsland.right; leftMargin: 8; top: parent.top; topMargin: 2 }
             height:  40
-            radius:  Theme.radius
-            color:   Theme.islandBg
-            border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
             visible: bar.windowTitle.length > 0
             implicitWidth: Math.min(winRow.implicitWidth + 20, 280)
             clip: true
@@ -640,15 +345,9 @@ PanelWindow {
                 id: winRow
                 anchors.centerIn: parent
                 spacing: 6
-                IconImage {
-                    visible: bar.windowIcon.length > 0
-                    source: bar.windowIcon
-                    implicitWidth: 16; implicitHeight: 16
-                }
                 Text {
-                    visible: bar.windowIcon.length === 0
                     text:  "󰖯"
-                    color: Theme.statIcon(Theme.clrBlue)
+                    color: Theme.statIcon
                     font   { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
                 }
                 Text {
@@ -662,14 +361,12 @@ PanelWindow {
         }
 
         // ── Music island: track + controls + progress + visualizer ───────────
-        Rectangle {
+        Item {
             id: musicIsland
             anchors { right: rightIsland.left; rightMargin: 8; top: parent.top; topMargin: 2 }
             height:  40
-            radius:  Theme.radius
-            color:   Theme.islandBg
-            border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
-            visible: bar.activePlayer !== null && !bar.isLaptop && !bar.edgeMode
+            // Auf dem Laptop wird die Media-Island ausgeblendet (zu wenig Platz).
+            visible: bar.activePlayer !== null && !Host.isLaptop
             width:   musicRow.implicitWidth + 20
 
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.InOutQuad } }
@@ -682,7 +379,7 @@ PanelWindow {
                 // Icon (klick öffnet Overlay)
                 Text {
                     text:  "󰝚"
-                    color: Theme.statIcon(Theme.clrMauve)
+                    color: Theme.statIcon
                     font   { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
                     MouseArea {
                         anchors.fill: parent
@@ -705,8 +402,6 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                     }
                 }
-
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
 
                 // Controls
                 Text {
@@ -743,8 +438,6 @@ PanelWindow {
                         onClicked: { if (bar.activePlayer) bar.activePlayer.next() }
                     }
                 }
-
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
 
                 // Progress
                 Text {
@@ -790,14 +483,8 @@ PanelWindow {
                     font   { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
                 }
 
-                Rectangle {
-                    width: 1; height: 20; color: Theme.clrSurface1
-                    visible: Theme.sepVisible && vizContainer.visible
-                }
-
                 // Visualizer
                 Item {
-                    id: vizContainer
                     implicitWidth:  vizBars.implicitWidth
                     implicitHeight: 26
                     opacity: bar.hasAudio ? 1.0 : 0.0
@@ -841,7 +528,7 @@ PanelWindow {
         }
 
         // ── Lyrics island: current and next line of the Tidal track ──────────
-        Rectangle {
+        Item {
             id: lyricsIsland
             readonly property real room:
                 (musicIsland.visible ? musicIsland.x : rightIsland.x) - 16
@@ -851,10 +538,7 @@ PanelWindow {
                 rightMargin: 8; top: parent.top; topMargin: 2
             }
             height:  40
-            radius:  Theme.radius
-            color:   Theme.islandBg
-            border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
-            visible: !bar.isLaptop && !bar.edgeMode && RadiantLyrics.synced && RadiantLyrics.belongTo(bar.activePlayer) && room >= 200
+            visible: !Host.isLaptop && RadiantLyrics.synced && RadiantLyrics.belongTo(bar.activePlayer) && room >= 200
             width:   Math.min(460, room)
             clip:    true
 
@@ -979,17 +663,14 @@ PanelWindow {
         }
 
         // ── Claude & Antigravity island: plan limits ─────────────────────────
-        Rectangle {
+        Item {
             id: claudeIsland
             anchors {
                 left: windowIsland.visible ? windowIsland.right : leftIsland.right
                 leftMargin: 8; top: parent.top; topMargin: 2
             }
             height:  40
-            radius:  Theme.radius
-            color:   Theme.islandBg
-            border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
-            visible: bar.claudeLimits.length > 0 || bar.agyLimits.length > 0
+            visible: Usage.claudeLimits.length > 0 || Usage.agyLimits.length > 0
             width:   claudeRow.implicitWidth + 20
 
             RowLayout {
@@ -998,26 +679,21 @@ PanelWindow {
                 spacing: 10
                 StatItem {
                     id: claudeStat
-                    visible: bar.claudeLimits.length > 0
-                    opacity: bar.claudeStale ? 0.5 : 1.0
+                    visible: Usage.claudeLimits.length > 0
+                    opacity: Usage.claudeStale ? 0.5 : 1.0
                     icon: "󰚩"
-                    value: bar.claudePercent("Session") + " · " + bar.claudePercent("Woche")
-                    iconColor: Theme.statIcon(Theme.clrPeach)
-                    textColor: bar.claudeColor
-                }
-                Rectangle {
-                    width: 1; height: 20
-                    color: Theme.clrSurface1
-                    visible: Theme.sepVisible && claudeStat.visible && agyStat.visible
+                    value: Usage.claudePercent("Woche")
+                    iconColor: Theme.statIcon
+                    textColor: Usage.claudeColor
                 }
                 StatItem {
                     id: agyStat
-                    visible: bar.agyLimits.length > 0
-                    opacity: bar.agyStale ? 0.5 : 1.0
+                    visible: Usage.agyLimits.length > 0
+                    opacity: Usage.agyStale ? 0.5 : 1.0
                     icon: "󰊭"
-                    value: bar.agyPercent("5h") + " · " + bar.agyPercent("Woche")
-                    iconColor: Theme.statIcon(Theme.clrBlue)
-                    textColor: bar.agyColor
+                    value: Usage.agyPercent("5h") + " · " + Usage.agyPercent("Woche")
+                    iconColor: Theme.statIcon
+                    textColor: Usage.agyColor
                 }
             }
 
@@ -1031,14 +707,10 @@ PanelWindow {
         }
 
         // ── Center island: Stats ─────────────────────────────────────────────
-        Rectangle {
+        Item {
             id: centerIsland
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 2 }
-            visible: !bar.edgeMode
             height: 40
-            radius: Theme.radius
-            color: Theme.islandBg
-            border { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
             width: statsRow.implicitWidth + 24
 
             RowLayout {
@@ -1046,27 +718,21 @@ PanelWindow {
                 anchors.centerIn: parent
                 spacing: 14
 
-                StatItem { icon: "󰻠"; value: bar.cpuUsage + "%"; valueChars: 4; iconColor: Theme.statIcon(Theme.clrGreen);   textColor: Theme.clrText }
-                StatItem { icon: "󰓅"; value: bar.cpuClock;        valueChars: 7; iconColor: Theme.statIcon(Theme.clrSky);     textColor: Theme.clrText }
-                StatItem { icon: "󱐋"; value: bar.cpuPower;        valueChars: 4; iconColor: Theme.statIcon(Theme.clrPeach);   textColor: Theme.clrText }
-                StatItem { icon: "󰔏"; value: bar.cpuTemp + "°C";  valueChars: 4; iconColor: Theme.statIcon(Theme.clrYellow);  textColor: Theme.clrText }
+                StatItem { icon: "󰻠"; value: SysStats.cpuUsage + "%"; valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰓅"; value: SysStats.cpuClock;        valueChars: 7; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󱐋"; value: SysStats.cpuPower;        valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰔏"; value: SysStats.cpuTemp + "°C";  valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
 
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
+                StatItem { icon: "󰍛"; value: SysStats.ramUsed + "G";   valueChars: 5; iconColor: Theme.statIcon; textColor: Theme.clrText }
 
-                StatItem { icon: "󰍛"; value: bar.ramUsed + "G";   valueChars: 5; iconColor: Theme.statIcon(Theme.clrMauve);   textColor: Theme.clrText }
+                StatItem { icon: "󰢮"; value: SysStats.gpuUsage + "%";  valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰓅"; value: SysStats.gpuClock;         valueChars: 7; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󱐋"; value: SysStats.gpuPower;         valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰔏"; value: SysStats.gpuTemp + "°C";   valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰆧"; value: SysStats.gpuVram;          valueChars: 6; iconColor: Theme.statIcon; textColor: Theme.clrText }
 
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
-
-                StatItem { icon: "󰢮"; value: bar.gpuUsage + "%";  valueChars: 4; iconColor: Theme.statIcon(Theme.clrTeal);    textColor: Theme.clrText }
-                StatItem { icon: "󰓅"; value: bar.gpuClock;         valueChars: 7; iconColor: Theme.statIcon(Theme.clrSky);     textColor: Theme.clrText }
-                StatItem { icon: "󱐋"; value: bar.gpuPower;         valueChars: 4; iconColor: Theme.statIcon(Theme.clrPeach);   textColor: Theme.clrText }
-                StatItem { icon: "󰔏"; value: bar.gpuTemp + "°C";   valueChars: 4; iconColor: Theme.statIcon(Theme.clrYellow);  textColor: Theme.clrText }
-                StatItem { icon: "󰆧"; value: bar.gpuVram;          valueChars: 6; iconColor: Theme.statIcon(Theme.clrSky);     textColor: Theme.clrText }
-
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
-
-                StatItem { icon: "󰁆"; value: bar.netDown; valueChars: 5; iconColor: Theme.statIcon(Theme.clrBlue);     textColor: Theme.clrText }
-                StatItem { icon: "󰁞"; value: bar.netUp;   valueChars: 5; iconColor: Theme.statIcon(Theme.clrSapphire); textColor: Theme.clrText }
+                StatItem { icon: "󰁆"; value: SysStats.netDown; valueChars: 5; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰁞"; value: SysStats.netUp;   valueChars: 5; iconColor: Theme.statIcon; textColor: Theme.clrText }
             }
 
             MouseArea {
@@ -1076,29 +742,11 @@ PanelWindow {
             }
         }
 
-        // ── Status chips (edge mode) ─────────────────────────────────────────
-        StatusChips {
-            id: statusChips
-            readonly property real leftEnd: {
-                const last = claudeIsland.visible ? claudeIsland
-                           : windowIsland.visible ? windowIsland
-                           : leftIsland
-                return last.x + last.width
-            }
-            visible: bar.edgeMode
-            y: 2 + (40 - height) / 2
-            maxWidth: Math.max(0, rightIsland.x - leftEnd - 16)
-            x: Math.max(leftEnd + 8, Math.min((parent.width - width) / 2, rightIsland.x - 8 - width))
-        }
-
         // ── Right island: Tray + Clock + Power ──────────────────────────────
-        Rectangle {
+        Item {
             id: rightIsland
             anchors { right: parent.right; top: parent.top; topMargin: 2 }
             height: 40
-            radius: Theme.radius
-            color: Theme.islandBg
-            border { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
             width: rightRow.implicitWidth + 16
 
             RowLayout {
@@ -1121,12 +769,15 @@ PanelWindow {
                                 menu: modelData.menu
                                 anchor.window: bar
                             }
-                            IconImage {
+                            TrayIcon {
                                 anchors.fill: parent
                                 source: modelData.icon
+                                inColor: trayMouse.containsMouse || trayMouse.pressed
                             }
                             MouseArea {
+                                id: trayMouse
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 onClicked: mouse => {
                                     if (mouse.button === Qt.RightButton || modelData.onlyMenu) {
@@ -1143,12 +794,10 @@ PanelWindow {
                     }
                 }
 
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
-
                 // Battery (nur Laptop): ein Modul, aber Prozent/Watt/Zeit durch
                 // eigene Farbe (+ Blitz-Icon bei Watt) statt nur Leerzeichen getrennt.
                 Row {
-                    visible: bar.isLaptop && bar.batteryCapacity >= 0
+                    visible: Host.isLaptop && bar.batteryCapacity >= 0
                     Layout.alignment: Qt.AlignVCenter
                     spacing: 10
 
@@ -1173,10 +822,6 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
-                Rectangle {
-                    visible: Theme.sepVisible && bar.isLaptop && bar.batteryCapacity >= 0
-                    width: 1; height: 20; color: Theme.clrSurface1
-                }
 
                 // Clock
                 Text {
@@ -1186,12 +831,10 @@ PanelWindow {
                     Layout.alignment: Qt.AlignVCenter
                 }
 
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
-
                 // Power menu
                 BarButton {
                     icon:      "󰐥"
-                    iconColor: Theme.clrRed
+                    iconColor: Theme.clrSubtext0
                     onClicked: bar.powerMenu()
                 }
             }

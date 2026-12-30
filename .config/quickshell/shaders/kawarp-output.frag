@@ -4,8 +4,9 @@
 //
 // kawarp renders the warp into a canvas-sized buffer and the output pass reads
 // it back pixel for pixel; at scale 1 that is the identity, so both run here in
-// one pass. The last three steps are the CSS Radiant Lyrics puts on the canvas:
+// one pass. Then comes the CSS Radiant Lyrics puts on the canvas:
 // contrast(), brightness() for its auto-darken, and opacity over a black box.
+// The soft ceiling on luminance after them is not theirs.
 #version 440
 
 layout(location = 0) in vec2 qt_TexCoord0;
@@ -22,6 +23,8 @@ layout(std140, binding = 0) uniform buf {
     float contrast;
     float brightness;
     float canvasOpacity;
+    float lumaKnee;
+    float lumaCeil;
 };
 
 layout(binding = 1) uniform sampler2D source;
@@ -86,5 +89,12 @@ void main() {
 
     color.rgb = clamp((color.rgb - 0.5) * contrast + 0.5, 0.0, 1.0);
     color.rgb = clamp(color.rgb * brightness, 0.0, 1.0);
-    fragColor = vec4(color.rgb * canvasOpacity, 1.0) * qt_Opacity;
+    vec3 c = color.rgb * canvasOpacity;
+    float L = dot(pow(c, vec3(2.2)), vec3(0.2126, 0.7152, 0.0722));
+    if (L > lumaKnee) {
+        float span = lumaCeil - lumaKnee;
+        float capped = lumaKnee + span * (1.0 - exp(-(L - lumaKnee) / span));
+        c *= pow(capped / L, 1.0 / 2.2);
+    }
+    fragColor = vec4(c, 1.0) * qt_Opacity;
 }

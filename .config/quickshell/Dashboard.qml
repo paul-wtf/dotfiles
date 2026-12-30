@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
+import qs.edge
 import qs.status
 
 // Full-screen dashboard for the XENEON EDGE touch strip (2560x720). It sits on
@@ -12,30 +13,40 @@ import qs.status
 PanelWindow {
     id: dash
 
-    property string cpuUsage: "0";  property string cpuTemp: "0"
-    property string cpuClock: "";   property string cpuPower: ""
-    property string gpuUsage: "0";  property string gpuTemp: "0"
-    property string gpuClock: "";   property string gpuPower: ""
-    property string ramUsed:  "0.0"
-    property string netDown:  "0K"; property string netUp: "0K"
-    property var  cpuHistory:     []
-    property var  gpuHistory:     []
-    property var  ramHistory:     []
-    property var  netDownHistory: []
-    property var  netUpHistory:   []
     // Down and up share one scale.
-    readonly property real netMax: Math.max(1, ...netDownHistory, ...netUpHistory) * 1.2
+    readonly property real netMax: Math.max(1, ...SysStats.netDownHistory, ...SysStats.netUpHistory) * 1.2
 
     property var  player: null
-    property real trackLength: 0
+    readonly property real trackLength: player?.length ?? 0
 
     property bool dndEnabled: false
     signal dndToggled()
     signal overviewRequested()
+    signal claudeRequested()
+    signal powerRequested()
+    signal specialRequested(string name)
+    signal mainFocusRequested()
+    signal panelRequested()
+    signal searchRequested()
 
     readonly property string font: "JetBrainsMono Nerd Font"
     readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
     readonly property bool showLyrics: RadiantLyrics.model !== null && RadiantLyrics.belongTo(player)
+
+    // The cover grows once it is known that no lyrics will come, not in the gap
+    // between two tracks.
+    property bool bigCover: false
+    onShowLyricsChanged: if (showLyrics) bigCover = false
+    Timer {
+        id: coverGrow
+        // 10 s is the backstop for a lookup that never ends, well past the 4 s
+        // RadiantLyrics waits before asking TIDAL. 0 still waits for the event
+        // loop, so a change of player has settled.
+        interval: !RadiantLyrics.belongTo(dash.player) || RadiantLyrics.lyricsMissing ? 0 : 10000
+        // Without art, CoverArt still holds the last cover.
+        running: dash.player !== null && dash.artUrl !== "" && !dash.showLyrics && !dash.bigCover
+        onTriggered: dash.bigCover = true
+    }
 
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "edge-dashboard"
@@ -47,6 +58,7 @@ PanelWindow {
     // On a track change the art URL goes empty for a moment; that must not blank it.
     readonly property string artUrl: player?.trackArtUrl ?? ""
     property bool backdrop: false
+    onBackdropChanged: if (!backdrop) bigCover = false
     onArtUrlChanged: syncBackdrop()
     Component.onCompleted: { syncBackdrop(); titleSettle.restart() }
     function syncBackdrop() {
@@ -58,13 +70,6 @@ PanelWindow {
         }
     }
     Timer { id: backdropOff; interval: 1500; onTriggered: dash.backdrop = false }
-
-    readonly property color cardColor: backdrop ? Qt.rgba(0, 0, 0, 0.32) : Theme.clrSurface0
-    readonly property color cardPressed: backdrop ? Qt.rgba(1, 1, 1, 0.12) : Theme.clrSurface1
-
-    // Follows the cover while one is shown, changing along with its transition.
-    property color accent: backdrop && coverView.accentValid ? coverView.accent : Theme.accent
-    Behavior on accent { ColorAnimation { duration: 1500; easing.type: Easing.InOutQuad } }
 
     // ── Playback position ─────────────────────────────────────────────────────
     // Read from the player four times a second; after a seek the bar holds the
@@ -102,20 +107,14 @@ PanelWindow {
         return isNaN(w) ? "" : Math.round(w) + " W"
     }
     function details(clock, power, temp) {
-        return [clockText(clock), powerText(power), temp + "°C"].filter(t => t !== "").join("  ·  ") + "  "
-    }
-
-    // TIDAL covers in the size Radiant uses for each spot (160 for the backdrop),
-    // so the crossfade's URL and the track's own compare equal.
-    function tidalArt(url, res) {
-        return String(url).replace(/^(https:\/\/resources\.tidal\.com\/images\/.+\/)\d+x\d+/, "$1" + res + "x" + res)
+        return [clockText(clock), powerText(power), temp + "°C"].filter(t => t !== "").join("  ·  ")
     }
 
     KawarpBackdrop {
         id: backdropView
         anchors.fill: parent
         visible: dash.backdrop
-        source: dash.tidalArt(dash.artUrl, 160)
+        source: MediaPlayers.tidalArt(dash.artUrl, 160)
         playing: dash.playing
     }
 
@@ -129,10 +128,14 @@ PanelWindow {
                     || Date.now() >= x.at + x.spanMs)
                 return
             dash.crossfadeSeen = x.at
-            coverView.preempt(dash.tidalArt(x.coverUrl, 640), x.at, x.spanMs)
-            backdropView.preempt(dash.tidalArt(x.coverUrl, 160), x.at + x.spanMs)
+            coverView.preempt(MediaPlayers.tidalArt(x.coverUrl, 640), x.at, x.spanMs)
+            backdropView.preempt(MediaPlayers.tidalArt(x.coverUrl, 160), x.at + x.spanMs)
             if (x.title)
                 dash.announce(x.title, x.artist ?? "", x.at + x.spanMs / 2, x.at + x.spanMs + 2000)
+        }
+        function onTrackIdChanged() {
+            if (coverGrow.running)
+                coverGrow.restart()
         }
     }
 
@@ -181,6 +184,9 @@ PanelWindow {
     onPlayerTitleChanged: titleSettle.restart()
     onPlayerArtistChanged: titleSettle.restart()
     onPlayerChanged: {
+        // The next player must not start out large and shrink for its lyrics.
+        if (!player)
+            bigCover = false
         seekTarget = -1
         readPosition()
         forgetEarly()
@@ -247,12 +253,7 @@ PanelWindow {
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
     }
 
-    component Card: Rectangle {
-        color: dash.cardColor
-        radius: 16
-    }
-
-    component TouchButton: Rectangle {
+    component TouchButton: EdgeCard {
         id: btn
         property string icon
         property string label
@@ -261,11 +262,14 @@ PanelWindow {
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-        radius: 16
-        color: active ? Qt.rgba(dash.accent.r, dash.accent.g, dash.accent.b, 0.22)
-             : tap.pressed ? dash.cardPressed : dash.cardColor
+        overBackdrop: dash.backdrop
+        pressed: tap.pressed
+        Binding on color {
+            when: btn.active
+            value: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+        }
         border.width: active ? 1 : 0
-        border.color: dash.accent
+        border.color: Theme.accent
 
         ColumnLayout {
             anchors.centerIn: parent
@@ -273,7 +277,7 @@ PanelWindow {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: btn.icon
-                color: btn.active ? dash.accent : Theme.clrText
+                color: btn.active ? Theme.accent : Theme.clrText
                 font { family: dash.font; pixelSize: 30 }
             }
             Text {
@@ -286,7 +290,7 @@ PanelWindow {
         MouseArea { id: tap; anchors.fill: parent; onClicked: btn.tapped() }
     }
 
-    component StatCard: Card {
+    component StatCard: EdgeCard {
         id: stat
         property string icon
         property string title
@@ -299,18 +303,27 @@ PanelWindow {
         property color tint2
         property real maxValue: 100
 
+        overBackdrop: dash.backdrop
         Layout.fillWidth: true
         Layout.fillHeight: true
 
         ColumnLayout {
             anchors { fill: parent; margins: 14 }
-            spacing: 6
+            spacing: 4
             RowLayout {
                 Layout.fillWidth: true
                 Text { text: stat.icon + "  " + stat.title; color: stat.tint; font { family: dash.font; pixelSize: 15; bold: true } }
                 Item { Layout.fillWidth: true }
-                Text { text: stat.detail; color: stat.history2.length ? stat.tint2 : Theme.clrSubtext0; font { family: dash.font; pixelSize: 14 } }
                 Text { text: stat.value; color: Theme.clrText; font { family: dash.font; pixelSize: 22; bold: true } }
+            }
+            // An empty Text keeps its line, so the four graphs stay level.
+            Text {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignRight
+                text: stat.detail
+                elide: Text.ElideRight
+                color: stat.history2.length ? stat.tint2 : Theme.clrSubtext0
+                font { family: dash.font; pixelSize: 14 }
             }
             Item {
                 Layout.fillWidth: true
@@ -340,16 +353,16 @@ PanelWindow {
         anchors { fill: parent; margins: 22 }
         spacing: 22
 
-        // ── Clock and calendar ────────────────────────────────────────────────
+        // ── Clock, status, week, usage and tray ───────────────────────────────
         ColumnLayout {
-            Layout.preferredWidth: 520
+            Layout.preferredWidth: 500
             Layout.fillWidth: false
             Layout.fillHeight: true
-            spacing: 6
+            spacing: 14
 
             Text {
                 text: Qt.formatTime(dash.now, "HH:mm")
-                color: dash.accent
+                color: Theme.accent
                 font { family: dash.font; pixelSize: 128; bold: true }
             }
             Text {
@@ -358,61 +371,45 @@ PanelWindow {
                 font { family: dash.font; pixelSize: 22 }
             }
 
-            Card {
+            StatusChips {
+                Layout.fillWidth: true
+                // Two rows of chips, reserved so that nothing below moves.
+                Layout.preferredHeight: 60
+                onMainFocusRequested: dash.mainFocusRequested()
+            }
+            WeekStrip {
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+                Layout.preferredHeight: 92
+                now: dash.now
+                overBackdrop: dash.backdrop
+            }
+            UsageCard {
+                Layout.fillWidth: true
+                overBackdrop: dash.backdrop
+                onTapped: dash.claudeRequested()
+            }
+            TrayCard {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.topMargin: 12
-
-                GridLayout {
-                    id: cal
-                    anchors { fill: parent; margins: 14 }
-                    columns: 7
-                    rowSpacing: 2
-                    columnSpacing: 2
-
-                    readonly property int year: dash.now.getFullYear()
-                    readonly property int month: dash.now.getMonth()
-                    // Monday-first offset of the 1st of the month.
-                    readonly property int offset: (new Date(year, month, 1).getDay() + 6) % 7
-                    readonly property int days: new Date(year, month + 1, 0).getDate()
-
-                    Repeater {
-                        model: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-                        Text {
-                            required property string modelData
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            text: modelData
-                            color: Theme.clrSubtext1
-                            font { family: dash.font; pixelSize: 13; bold: true }
-                        }
-                    }
-                    Repeater {
-                        model: 42
-                        Rectangle {
-                            required property int index
-                            readonly property int day: index - cal.offset + 1
-                            readonly property bool inMonth: day >= 1 && day <= cal.days
-                            readonly property bool today: inMonth && day === dash.now.getDate()
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 8
-                            color: today ? dash.accent : "transparent"
-                            Text {
-                                anchors.centerIn: parent
-                                text: parent.inMonth ? parent.day : ""
-                                color: parent.today ? Theme.clrCrust : Theme.clrText
-                                font { family: dash.font; pixelSize: 15; bold: parent.today }
-                            }
-                        }
-                    }
-                }
+                overBackdrop: dash.backdrop
+                onPowerRequested: dash.powerRequested()
+                onMainFocusRequested: dash.mainFocusRequested()
             }
+        }
+
+        WorkspaceMap {
+            Layout.preferredWidth: 540
+            Layout.fillHeight: true
+            overBackdrop: dash.backdrop
+            live: dash.visible
+            onSpecialRequested: name => dash.specialRequested(name)
+            onMainFocusRequested: dash.mainFocusRequested()
         }
 
         // ── System stats and touch buttons ────────────────────────────────────
         ColumnLayout {
-            Layout.preferredWidth: 980
+            Layout.preferredWidth: 620
             Layout.fillWidth: false
             Layout.fillHeight: true
             spacing: 14
@@ -423,34 +420,47 @@ PanelWindow {
                 columns: 2
                 rowSpacing: 14
                 columnSpacing: 14
+                uniformCellWidths: true
+                uniformCellHeights: true
 
-                StatCard { icon: "󰻠"; title: "CPU"; tint: Theme.clrGreen; value: dash.cpuUsage + "%"; detail: dash.details(dash.cpuClock, dash.cpuPower, dash.cpuTemp); history: dash.cpuHistory }
-                StatCard { icon: "󰢮"; title: "GPU"; tint: Theme.clrTeal; value: dash.gpuUsage + "%"; detail: dash.details(dash.gpuClock, dash.gpuPower, dash.gpuTemp); history: dash.gpuHistory }
-                StatCard { icon: "󰍛"; title: "RAM"; tint: Theme.clrMauve; value: dash.ramUsed + " GB"; detail: ""; history: dash.ramHistory; maxValue: 64 }
-                StatCard { icon: "󰈀"; title: "NET"; tint: Theme.clrBlue; value: "↓ " + dash.netDown; detail: "↑ " + dash.netUp + "  "; history: dash.netDownHistory; maxValue: dash.netMax
-                           history2: dash.netUpHistory; tint2: Theme.clrPeach }
+                StatCard { icon: "󰻠"; title: "CPU"; tint: Theme.clrGreen; value: SysStats.cpuUsage + "%"; detail: dash.details(SysStats.cpuClock, SysStats.cpuPower, SysStats.cpuTemp); history: SysStats.cpuHistory }
+                StatCard { icon: "󰢮"; title: "GPU"; tint: Theme.clrTeal; value: SysStats.gpuUsage + "%"; detail: dash.details(SysStats.gpuClock, SysStats.gpuPower, SysStats.gpuTemp); history: SysStats.gpuHistory }
+                StatCard { icon: "󰍛"; title: "RAM"; tint: Theme.clrMauve; value: SysStats.ramUsed + " GB"; detail: ""; history: SysStats.ramHistory; maxValue: 64 }
+                StatCard { icon: "󰈀"; title: "NET"; tint: Theme.clrBlue; value: "↓ " + SysStats.netDown; detail: "↑ " + SysStats.netUp; history: SysStats.netDownHistory; maxValue: dash.netMax
+                           history2: SysStats.netUpHistory; tint2: Theme.clrPeach }
             }
 
-            RowLayout {
+            GridLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: false
-                Layout.preferredHeight: 104
-                spacing: 14
+                Layout.preferredHeight: 268
+                columns: 4
+                rowSpacing: 14
+                columnSpacing: 14
+                uniformCellWidths: true
+                uniformCellHeights: true
 
                 TouchButton { icon: "󰂛"; label: "DND"; active: dash.dndEnabled; onTapped: dash.dndToggled() }
                 TouchButton { icon: "󰅶"; label: "Awake"; active: Awake.on; onTapped: Awake.toggle() }
-                TouchButton { icon: "󰸉"; label: "Theme"; onTapped: Theme.toggle() }
                 TouchButton { icon: "󰹑"; label: "Screenshot"; onTapped: dash.run("screenshot save") }
                 TouchButton { icon: "󰕰"; label: "Overview"; onTapped: dash.overviewRequested() }
-                TouchButton { icon: "󰝚"; label: "Music"; onTapped: Hyprland.dispatch("hl.dsp.focus({ workspace = 4 })") }
+                TouchButton {
+                    icon: "󰝚"
+                    label: "Music"
+                    // With binds:workspace_back_and_forth, a second tap would leave it.
+                    onTapped: if (Hyprland.focusedMonitor?.activeWorkspace?.id !== 4) Hyprland.dispatch("hl.dsp.focus({ workspace = 4 })")
+                }
                 TouchButton { icon: "󰌾"; label: "Lock"; onTapped: dash.run("loginctl lock-session") }
+                TouchButton { icon: "󰍜"; label: "Panel"; onTapped: dash.panelRequested() }
+                TouchButton { icon: "󰍉"; label: "Search"; onTapped: dash.searchRequested() }
             }
         }
 
         // ── Now playing and lyrics ────────────────────────────────────────────
-        Card {
+        EdgeCard {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            overBackdrop: dash.backdrop
 
             Text {
                 anchors.centerIn: parent
@@ -468,14 +478,28 @@ PanelWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: false
+                    // Keeps the controls where they are when the cover leaves the row.
+                    Layout.minimumHeight: 132
                     spacing: 20
 
-                    CoverArt {
-                        id: coverView
+                    Item {
+                        id: coverSlot
                         Layout.preferredWidth: 132
                         Layout.preferredHeight: 132
-                        radius: 12
-                        source: dash.tidalArt(dash.artUrl, 640)
+                        visible: !dash.bigCover
+
+                        CoverArt {
+                            id: coverView
+                            parent: dash.bigCover ? stage : coverSlot
+                            anchors.centerIn: parent
+                            width: Math.min(parent.width, parent.height)
+                            height: width
+                            radius: 12
+                            source: MediaPlayers.tidalArt(dash.artUrl, 640)
+                            onSwapStarting: source => CoverAccent.request(source)
+                            // The sampler will most likely fail too and fall back to teal.
+                            onLoadFailed: source => CoverAccent.request(source)
+                        }
                     }
 
                     ColumnLayout {
@@ -498,7 +522,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: dash.shownArtist
-                                color: dash.accent
+                                color: Theme.accent
                                 elide: Text.ElideRight
                                 font { family: dash.font; pixelSize: 18 }
                             }
@@ -532,7 +556,7 @@ PanelWindow {
                                         width: parent.width * scrub.frac
                                         height: parent.height
                                         radius: parent.radius
-                                        color: dash.accent
+                                        color: Theme.accent
                                     }
                                 }
                                 Rectangle {
@@ -541,7 +565,7 @@ PanelWindow {
                                     radius: width / 2
                                     x: scrub.width * scrub.frac - width / 2
                                     anchors.verticalCenter: parent.verticalCenter
-                                    color: dash.accent
+                                    color: Theme.accent
                                     visible: dash.trackLength > 0
                                     Behavior on width { NumberAnimation { duration: 120 } }
                                 }
@@ -569,13 +593,19 @@ PanelWindow {
                                 { icon: dash.playing ? "󰏤" : "󰐊", act: () => dash.player?.togglePlaying() },
                                 { icon: "󰒭", act: () => dash.player?.next() }
                             ]
-                            Rectangle {
+                            EdgeCard {
+                                id: control
                                 required property var modelData
                                 required property int index
                                 width: index === 1 ? 84 : 68
                                 height: width
                                 radius: width / 2
-                                color: index === 1 ? dash.accent : (ctl.pressed ? dash.cardPressed : "transparent")
+                                overBackdrop: dash.backdrop
+                                pressed: ctl.pressed
+                                Binding on color {
+                                    when: control.index === 1 || !control.pressed
+                                    value: control.index === 1 ? Theme.accent : "transparent"
+                                }
                                 Text {
                                     anchors.centerIn: parent
                                     text: parent.modelData.icon
@@ -588,28 +618,39 @@ PanelWindow {
                     }
                 }
 
-                // Radiant Lyrics' view, fed by the RadiantBridge Luna plugin.
-                LyricsView {
+                Item {
+                    id: stage
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    visible: dash.showLyrics
-                    seek: ms => {
-                        if (!dash.player) return
-                        dash.player.position = ms / 1000
-                        if (!dash.playing) dash.player.play()
+
+                    // Radiant Lyrics' view, fed by the RadiantBridge Luna plugin.
+                    LyricsView {
+                        anchors.fill: parent
+                        visible: dash.showLyrics
+                        seek: ms => {
+                            if (!dash.player) return
+                            dash.player.position = ms / 1000
+                            if (!dash.playing) dash.player.play()
+                        }
                     }
                 }
-                Text {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    visible: !dash.showLyrics
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: RadiantLyrics.hint
-                    color: Theme.clrSubtext0
-                    font { family: dash.font; pixelSize: 16 }
-                }
             }
+        }
+    }
+
+    // Hyprland focuses the touched monitor before the dashboard sees the finger.
+    // On press, so a control that leads to another monitor on release still wins.
+    // On top, because a MouseArea hides its press from handlers below it.
+    Item {
+        anchors.fill: parent
+        PointHandler {
+            acceptedDevices: PointerDevice.TouchScreen
+            onActiveChanged: if (active) dash.mainFocusRequested()
+        }
+        // Each follows one finger, and every touch-down moves the focus again.
+        PointHandler {
+            acceptedDevices: PointerDevice.TouchScreen
+            onActiveChanged: if (active) dash.mainFocusRequested()
         }
     }
 }

@@ -151,9 +151,6 @@ Singleton {
         })) }
     }
 
-    readonly property bool connected: state !== null
-    readonly property string hint: connected ? "No synced lyrics for this track"
-        : fromOxytide ? "Lyrics need the API in Oxytide's settings" : "Lyrics need the RadiantBridge plugin in Tidal"
     readonly property bool playing: state?.playing ?? false
     readonly property string trackId: state?.trackId ?? ""
     // { coverUrl, at (epoch ms), spanMs } of TIDAL's last crossfade, from the bridge.
@@ -187,6 +184,10 @@ Singleton {
     property string fallbackFor: ""
     readonly property bool radiantHasLyrics: matches && (payload.lyrics ?? null) !== null
     readonly property bool radiantHasNone: matches && (payload.lyrics ?? null) === null
+    // The current track's lookup is over and found nothing.
+    readonly property bool lyricsMissing: fromOxytide
+        ? radiantHasNone && payload.status !== "loading"
+        : !radiantHasLyrics && fallback?.trackId === trackId && !fallback.lyrics
 
     onRadiantHasNoneChanged: if (radiantHasNone && !fromOxytide) fetchTidal(trackId)
     onTrackIdChanged: fallbackTimer.restart()

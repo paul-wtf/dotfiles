@@ -9,21 +9,6 @@ PanelWindow {
     property real   panelWidth: 800
     property bool   statsOpen:  false
 
-    // ── Werte von Bar ────────────────────────────────────────────────────────
-    property string cpuUsage: "0";  property string cpuClock: "0MHz"
-    property string cpuPower: "0W"; property string cpuTemp:  "0"
-    property string ramUsed:  "0.0"
-    property string gpuUsage: "0";  property string gpuClock: "0MHz"
-    property string gpuPower: "0W"; property string gpuTemp:  "0"
-    property string gpuVram:  "0M"
-    property string netDown:  "0K"; property string netUp:    "0K"
-
-    property var  cpuHistory:     []
-    property var  gpuHistory:     []
-    property var  ramHistory:     []
-    property var  netDownHistory: []
-    property real netDownMax:     1000
-
     // ── Systeminfos ──────────────────────────────────────────────────────────
     property string privateIp: "…"
     property string publicIp:  "…"
@@ -79,15 +64,8 @@ PanelWindow {
     readonly property string nfFont: "JetBrainsMono Nerd Font"
 
     // ── Fenster ──────────────────────────────────────────────────────────────
-    screen: {
-        for (var i = 0; i < Quickshell.screens.length; i++)
-            if (Quickshell.screens[i].name === "HDMI-A-1")
-                return Quickshell.screens[i]
-        return Quickshell.screens[0]
-    }
-
     anchors { top: true; left: true; right: true }
-    margins { top: Theme.overlayTop; left: 12; right: 12 }
+    margins { top: Theme.topInset; left: 12; right: 12 }
     exclusiveZone: -1
     color: "transparent"
     implicitHeight: statsOpen ? 228 : 4
@@ -101,13 +79,10 @@ PanelWindow {
         open:        overlay.statsOpen
     }
 
-    Rectangle {
+    Item {
         id: statsPanel
         anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
         width:  overlay.panelWidth
-        radius: Theme.radius
-        color:  Theme.zen ? "transparent" : Theme.panelBg
-        border  { color: Theme.borderColor(0.55); width: Theme.overlayBorderWidth }
         clip:   true
         opacity: overlay.statsOpen ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }
@@ -146,7 +121,7 @@ PanelWindow {
 
                         MiniGraph {
                             Layout.fillWidth: true; Layout.fillHeight: true
-                            history: overlay.cpuHistory; lineColor: Theme.clrGreen
+                            history: SysStats.cpuHistory; lineColor: Theme.clrGreen
                             maxValue: 100; showLabel: false
                         }
 
@@ -156,19 +131,19 @@ PanelWindow {
 
                             Row { spacing: 3
                                 Text { text: "󰻠 "; color: Theme.clrGreen;  font { family: overlay.nfFont; pixelSize: 11 } }
-                                Text { text: overlay.cpuUsage + "%"; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                                Text { text: SysStats.cpuUsage + "%"; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                             }
                             Row { spacing: 3
                                 Text { text: "󰓅 "; color: Theme.clrSky;    font { family: overlay.nfFont; pixelSize: 11 } }
-                                Text { text: overlay.cpuClock;  color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                                Text { text: SysStats.cpuClock; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                             }
                             Row { spacing: 3
                                 Text { text: "󱐋 "; color: Theme.clrPeach;  font { family: overlay.nfFont; pixelSize: 11 } }
-                                Text { text: overlay.cpuPower;  color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                                Text { text: SysStats.cpuPower; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                             }
                             Row { spacing: 3
                                 Text { text: "󰔏 "; color: Theme.clrYellow; font { family: overlay.nfFont; pixelSize: 11 } }
-                                Text { text: overlay.cpuTemp + "°C"; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                                Text { text: SysStats.cpuTemp + "°C"; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                             }
                         }
                     }
@@ -198,7 +173,7 @@ PanelWindow {
 
                         MiniGraph {
                             Layout.fillWidth: true; Layout.fillHeight: true
-                            history: overlay.gpuHistory; lineColor: Theme.clrTeal
+                            history: SysStats.gpuHistory; lineColor: Theme.clrTeal
                             maxValue: 100; showLabel: false
                         }
 
@@ -208,23 +183,23 @@ PanelWindow {
 
                             Row { spacing: 3
                                 Text { text: "󰢮 "; color: Theme.clrTeal;   font { family: overlay.nfFont; pixelSize: 11 } }
-                                Text { text: overlay.gpuUsage + "%"; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                                Text { text: SysStats.gpuUsage + "%"; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                             }
                             Row { spacing: 3
                                 Text { text: "󰓅 "; color: Theme.clrSky;    font { family: overlay.nfFont; pixelSize: 11 } }
-                                Text { text: overlay.gpuClock;  color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                                Text { text: SysStats.gpuClock; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                             }
                             Row { spacing: 3
                                 Text { text: "󱐋 "; color: Theme.clrPeach;  font { family: overlay.nfFont; pixelSize: 11 } }
-                                Text { text: overlay.gpuPower;  color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                                Text { text: SysStats.gpuPower; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                             }
                             Row { spacing: 3
                                 Text { text: "󰔏 "; color: Theme.clrYellow; font { family: overlay.nfFont; pixelSize: 11 } }
-                                Text { text: overlay.gpuTemp + "°C"; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                                Text { text: SysStats.gpuTemp + "°C"; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                             }
                             Row { spacing: 3
                                 Text { text: "󰆧 "; color: Theme.clrSky;    font { family: overlay.nfFont; pixelSize: 11 } }
-                                Text { text: overlay.gpuVram;   color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                                Text { text: SysStats.gpuVram;  color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                             }
                             Item {}
                         }
@@ -255,13 +230,13 @@ PanelWindow {
 
                         MiniGraph {
                             Layout.fillWidth: true; Layout.fillHeight: true
-                            history: overlay.ramHistory; lineColor: Theme.clrMauve
+                            history: SysStats.ramHistory; lineColor: Theme.clrMauve
                             maxValue: 64; showLabel: false
                         }
 
                         Row { spacing: 3; Layout.alignment: Qt.AlignHCenter
                             Text { text: "󰍛 "; color: Theme.clrMauve;    font { family: overlay.nfFont; pixelSize: 11 } }
-                            Text { text: overlay.ramUsed + " G"; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                            Text { text: SysStats.ramUsed + " G"; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                         }
                     }
                 }
@@ -290,8 +265,8 @@ PanelWindow {
 
                         MiniGraph {
                             Layout.fillWidth: true; Layout.fillHeight: true
-                            history: overlay.netDownHistory; lineColor: Theme.clrBlue
-                            maxValue: overlay.netDownMax; showLabel: false
+                            history: SysStats.netDownHistory; lineColor: Theme.clrBlue
+                            maxValue: SysStats.netDownMax; showLabel: false
                         }
 
                         ColumnLayout {
@@ -299,11 +274,11 @@ PanelWindow {
                             spacing: 3
                             Row { spacing: 3
                                 Text { text: "󰁆 "; color: Theme.clrBlue;     font { family: overlay.nfFont; pixelSize: 11 } }
-                                Text { text: overlay.netDown; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                                Text { text: SysStats.netDown; color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                             }
                             Row { spacing: 3
                                 Text { text: "󰁞 "; color: Theme.clrSapphire; font { family: overlay.nfFont; pixelSize: 11 } }
-                                Text { text: overlay.netUp;   color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
+                                Text { text: SysStats.netUp;  color: Theme.clrSubtext0; font { family: overlay.nfFont; pixelSize: 11 } }
                             }
                         }
                     }

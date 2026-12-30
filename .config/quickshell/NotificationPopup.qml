@@ -23,15 +23,15 @@ PanelWindow {
 
     screen: barScreen
     anchors { top: true; right: true }
-    // Zen: Fenster reicht bis an den Rand, der Sichtabstand (notifRight) wandert
+    // Fenster reicht bis an den Rand, der Sichtabstand (notifRight) wandert
     // als innerer Margin an die Column — so hat der Schatten rechts Platz.
-    margins { top: Theme.notifTop; right: Theme.shadowEnabled ? 0 : Theme.notifRight }
+    margins { top: Theme.notifTop }
     exclusiveZone: -1
     color: "transparent"
     visible: popups.length > 0
 
-    implicitWidth: 380 + (Theme.shadowEnabled ? 24 : 0)
-    implicitHeight: col.implicitHeight + (Theme.shadowEnabled ? 24 : 0)
+    implicitWidth: 380 + 24
+    implicitHeight: col.implicitHeight + 24
 
     function removePopup(notif) {
         root.popups = root.popups.filter(n => n !== notif)
@@ -72,7 +72,7 @@ PanelWindow {
 
     Column {
         id: col
-        anchors { top: parent.top; right: parent.right; rightMargin: Theme.shadowEnabled ? Theme.notifRight : 0 }
+        anchors { top: parent.top; right: parent.right; rightMargin: Theme.notifRight }
         width: 360
         spacing: 8
 
@@ -96,11 +96,11 @@ PanelWindow {
                 height: row.implicitHeight + 20
                 radius: Theme.notifRadius
                 color: Theme.notifBg
-                border.width: toast.critical ? 1 : Theme.notifBorderWidth
-                border.color: toast.critical ? Theme.clrRed : Theme.borderColor(0.3)
+                border.width: toast.critical ? 1 : 0
+                border.color: Theme.clrRed
 
-                // Zen: weicher Schatten statt Border — Tiefe ohne Linien.
-                layer.enabled: Theme.shadowEnabled
+                // Weicher Schatten statt Border — Tiefe ohne Linien.
+                layer.enabled: true
                 layer.effect: MultiEffect {
                     shadowEnabled: true
                     shadowColor: Qt.rgba(0, 0, 0, 0.45)

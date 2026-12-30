@@ -223,7 +223,7 @@ PanelWindow {
     visible: shown
     mask: Region {}
 
-    readonly property int pad: Theme.shadowEnabled ? 24 : 0
+    readonly property int pad: 24 // room for the shadow
     readonly property bool isTrack: mode === "track"
     implicitWidth: (isTrack ? 400 : 340) + pad
     implicitHeight: (isTrack ? 72 : 52) + pad
@@ -234,10 +234,8 @@ PanelWindow {
         height: osd.isTrack ? 72 : 52
         radius: Theme.notifRadius
         color: Theme.notifBg
-        border.width: Theme.notifBorderWidth
-        border.color: Theme.borderColor(0.3)
 
-        layer.enabled: Theme.shadowEnabled
+        layer.enabled: true
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: Qt.rgba(0, 0, 0, 0.45)

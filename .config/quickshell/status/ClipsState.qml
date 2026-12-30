@@ -12,6 +12,7 @@ Singleton {
     property real savedAt: 0
     property bool failureDismissed: false
     property bool savedRecently: false
+    property bool primed: false
 
     readonly property bool failedShown: failed && !failureDismissed
 
@@ -24,6 +25,11 @@ Singleton {
         queued = 0
         failed = false
         savedAt = 0
+    }
+
+    Connections {
+        target: StatusPolling
+        function onEnabledChanged() { root.primed = false }
     }
 
     // A dismissal holds until the failure clears: the service rescans a
@@ -59,7 +65,10 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoadFailed: root.reset()
+        onLoadFailed: {
+            root.reset()
+            root.primed = true
+        }
         onLoaded: {
             try {
                 const s = JSON.parse(text())
@@ -67,6 +76,7 @@ Singleton {
                 root.queued = s.queued ?? 0
                 root.failed = s.failed === true
                 root.savedAt = s.savedAt ?? 0
+                root.primed = true
             } catch (e) {
                 root.reset()
             }

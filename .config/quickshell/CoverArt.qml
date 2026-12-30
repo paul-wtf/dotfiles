@@ -20,6 +20,11 @@ Item {
     readonly property real defaultSpanS: 3   // coverTransitionSecs
     readonly property real landTimeoutS: 2   // LAND_TIMEOUT_S
 
+    // `source` is taking over the cover now, or keeps it after all.
+    signal swapStarting(url source)
+    // The cover on show stays, although it belongs to an earlier track.
+    signal loadFailed(url source)
+
     property int current: 0
     readonly property var shown: current === 0 ? imgA : imgB
     readonly property var spare: current === 0 ? imgB : imgA
@@ -36,8 +41,15 @@ Item {
     onSourceChanged: follow()
 
     function follow() {
-        if (source == "" || keyOf(source) === keyOf(shown.source))
+        if (source == "")
             return
+        if (keyOf(source) === keyOf(shown.source)) {
+            // Skipped back before the other cover had loaded.
+            if (!early && spare.status === Image.Loading)
+                spare.source = ""
+            swapStarting(shown.source)
+            return
+        }
         if (swapping)
             finishSwap()
         early = null
@@ -45,6 +57,7 @@ Item {
             // Nothing to swap from yet: just show it.
             shown.source = source
             colour.measure(source)
+            swapStarting(source)
             return
         }
         load(source)
@@ -65,13 +78,23 @@ Item {
 
     function load(url) {
         swapAnimated = animated
-        if (spare.source == url && spare.status === Image.Ready)
+        if (spare.source == url && spare.status === Image.Ready) {
             startSwap()
-        else
-            spare.source = url
+            return
+        }
+        // An Image does not retry a url it already has.
+        if (spare.status === Image.Error)
+            spare.source = ""
+        spare.source = url
     }
-    Connections { target: imgA; function onStatusChanged() { if (imgA.status === Image.Ready && root.spare === imgA) root.startSwap() } }
-    Connections { target: imgB; function onStatusChanged() { if (imgB.status === Image.Ready && root.spare === imgB) root.startSwap() } }
+    function spareSettled() {
+        if (spare.status === Image.Ready)
+            startSwap()
+        else if (spare.status === Image.Error && !early)
+            loadFailed(spare.source)
+    }
+    Connections { target: imgA; function onStatusChanged() { if (root.spare === imgA) root.spareSettled() } }
+    Connections { target: imgB; function onStatusChanged() { if (root.spare === imgB) root.spareSettled() } }
 
     // ── Swap state (art-wave.ts drawFrame) ───────────────────────────────────
     property bool swapping: false
@@ -108,6 +131,7 @@ Item {
         const key = String(shown.source).replace(/\d+x\d+/, "#").split("?")[0]
         jitter = (strHash(key) % 1000) / 37
         colour.measure(shown.source)
+        swapStarting(shown.source)
         swapStart = e ? e.start : now
         swapSpan = e ? e.span : defaultSpanS
         if (e)
@@ -148,55 +172,14 @@ Item {
         }
     }
 
-    // The cover's most prominent vivid colour, lightened to read on a dark
-    // background; accentValid stays false for covers without one (greyscale).
-    property color accent: "white"
-    property bool accentValid: false
-
-    function accentOf(d) {
-        const bins = 24
-        const weight = new Array(bins).fill(0)
-        const sx = new Array(bins).fill(0), sy = new Array(bins).fill(0), ss = new Array(bins).fill(0)
-        for (let i = 0; i < d.length; i += 4) {
-            const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255
-            const max = Math.max(r, g, b), min = Math.min(r, g, b)
-            const s = max > 0 ? (max - min) / max : 0
-            if (s < 0.2 || max < 0.15)
-                continue
-            let h = max === r ? (g - b) / (max - min) : max === g ? 2 + (b - r) / (max - min) : 4 + (r - g) / (max - min)
-            h = ((h / 6) % 1 + 1) % 1
-            const w = s * s * max
-            const k = Math.floor(h * bins) % bins
-            weight[k] += w
-            sx[k] += Math.cos(h * 2 * Math.PI) * w
-            sy[k] += Math.sin(h * 2 * Math.PI) * w
-            ss[k] += s * w
-        }
-        let best = -1, bestW = 0
-        for (let k = 0; k < bins; k++) {
-            const w = weight[k] + 0.5 * (weight[(k + bins - 1) % bins] + weight[(k + 1) % bins])
-            if (w > bestW) { bestW = w; best = k }
-        }
-        // Fewer vivid pixels than about 1 % of the sample: no accent.
-        if (best < 0 || bestW < d.length / 4 * 0.01)
-            return null
-        let x = 0, y = 0, s = 0, w = 0
-        for (const k of [(best + bins - 1) % bins, best, (best + 1) % bins]) {
-            x += sx[k]; y += sy[k]; s += ss[k]; w += weight[k]
-        }
-        const hue = ((Math.atan2(y, x) / (2 * Math.PI)) % 1 + 1) % 1
-        return Qt.hsla(hue, Math.min(0.85, Math.max(0.45, s / w)), 0.72, 1)
-    }
-
-    // Mean colour of the new cover at 4x4, punched up (art-wave.ts meanColour),
-    // and the accent from a 24x24 sample.
+    // Mean colour of the new cover at 4x4, punched up (art-wave.ts meanColour).
     // Has to stay visible to paint; the cover on top hides it.
     Canvas {
         id: colour
         z: -1
         anchors.centerIn: parent
-        width: 24
-        height: 24
+        width: 4
+        height: 4
         property url pending: ""
         function measure(url) {
             pending = url
@@ -207,14 +190,7 @@ Item {
         onPaint: {
             if (pending == "" || !isImageLoaded(pending)) return
             const ctx = getContext("2d")
-            ctx.clearRect(0, 0, 24, 24)
-            ctx.drawImage(pending, 0, 0, 24, 24)
-            const a = root.accentOf(ctx.getImageData(0, 0, 24, 24).data)
-            root.accentValid = a !== null
-            if (a !== null)
-                root.accent = a
-
-            ctx.clearRect(0, 0, 24, 24)
+            ctx.clearRect(0, 0, 4, 4)
             ctx.drawImage(pending, 0, 0, 4, 4)
             const d = ctx.getImageData(0, 0, 4, 4).data
             let r = 0, g = 0, b = 0
