@@ -140,18 +140,29 @@ Singleton {
     // The defaults in ~/git/nixos/home/program-configs/linux/hyprland.nix have
     // to match. `eval` because `hyprctl keyword` refuses a Lua config.
     readonly property int gapTop: edgeMode ? 16 : 6
-    property string hyprSent: ""
+    property string gapsSent: ""
+    property string borderSent: ""
 
-    Process { id: hyprProc }
+    // Set by shell.qml. Every push makes Hyprland draw a frame on all monitors,
+    // which would land in the middle of a fullscreen game.
+    property bool mainFullscreen: false
+    onMainFullscreenChanged: applyHyprland()
+
+    Process {
+        id: hyprProc
+        onRunningChanged: if (!running) root.applyHyprland()
+    }
     function applyHyprland() {
-        const lua = "hl.config({ general = { gaps_out = { top = " + gapTop +
-            ", right = 16, bottom = 16, left = 16 }, " +
-            "col = { active_border = 'rgb(" + accentHex + ")' } } })"
-        if (lua === hyprSent) return
-        hyprSent = lua
-        // A run still going is replaced once it has exited.
-        hyprProc.running = false
-        hyprProc.command = ["hyprctl", "eval", lua]
+        if (mainFullscreen || hyprProc.running) return
+        const gaps = "gaps_out = { top = " + gapTop + ", right = 16, bottom = 16, left = 16 }"
+        const border = "col = { active_border = 'rgb(" + accentHex + ")' }"
+        const changed = []
+        if (gaps !== gapsSent) changed.push(gaps)
+        if (border !== borderSent) changed.push(border)
+        if (changed.length === 0) return
+        gapsSent = gaps
+        borderSent = border
+        hyprProc.command = ["hyprctl", "eval", "hl.config({ general = { " + changed.join(", ") + " } })"]
         hyprProc.running = true
     }
 
@@ -166,7 +177,7 @@ Singleton {
         target: Hyprland
         function onRawEvent(event) {
             if (event.name !== "configreloaded") return
-            root.hyprSent = ""
+            root.gapsSent = root.borderSent = ""
             root.applyHyprland()
         }
     }

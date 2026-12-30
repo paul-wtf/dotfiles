@@ -90,6 +90,7 @@ ShellRoot {
     readonly property bool edgeMode: edgeScreen !== null && !Host.isLaptop
     Binding { target: StatusPolling; property: "enabled"; value: root.edgeMode }
     Binding { target: Theme; property: "edgeMode"; value: root.edgeMode }
+    Binding { target: Theme; property: "mainFullscreen"; value: root.mainFullscreen }
     Binding {
         target: Theme
         property: "framedMonitor"
