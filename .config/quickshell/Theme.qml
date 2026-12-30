@@ -101,6 +101,9 @@ Singleton {
         default:       return accent
         }
     }
+    function lightColor(tone) {
+        return tone === "neutral" ? clrSubtext0 : toneColor(tone)
+    }
     readonly property color clockColor: clrSky
     readonly property color wsActiveBg: accent
     readonly property color wsActiveFg: clrCrust

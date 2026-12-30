@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import qs.status
 
 // One click-through window draws the frame and its four concave viewport
 // corners. No exclusive zones: the gaps set in Theme.qml keep windows clear.
@@ -24,6 +25,12 @@ PanelWindow {
     Rectangle { anchors { left: parent.left;  top: parent.top; bottom: parent.bottom } width: frame.t;  color: Theme.frameBg }
     Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: frame.t; color: Theme.frameBg }
     Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: frame.t; color: Theme.frameBg }
+
+    Loader {
+        anchors.fill: parent
+        active: Theme.edgeMode
+        sourceComponent: StatusLights { suppressed: !frame.visible }
+    }
 
     // ── Konkave Viewport-Ecken ────────────────────────────────────────
     // Zeichnet die Ecke für "oben links"; die anderen drei entstehen durch

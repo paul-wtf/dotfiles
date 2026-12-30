@@ -5,5 +5,6 @@ QtObject {
     property string icon: ""
     property string text: ""
     property string tone: "neutral"
+    property bool brief: false
     signal clicked()
 }

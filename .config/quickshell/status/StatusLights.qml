@@ -1,0 +1,151 @@
+import QtQuick
+import qs
+
+Item {
+    id: root
+
+    property bool suppressed: false
+
+    readonly property int spacing: 8
+    readonly property int activeCount: StatusSources.all.filter(s => s.active).length
+    readonly property int segmentWidth: Math.max(1, Math.min(44,
+        Math.floor((width - 2 * 200 - spacing * (activeCount - 1)) / Math.max(1, activeCount))))
+
+    property StatusSource current: null
+    property bool open: false
+    property string icon: ""
+    property string text: ""
+    property string tone: "neutral"
+    readonly property color tint: Theme.lightColor(tone)
+
+    function show(source: StatusSource) {
+        if (suppressed || !StatusSources.settled) return
+        current = source
+        Qt.callLater(sync)
+        if (source.brief) hold.stop()
+        else hold.restart()
+        if (!open) {
+            open = true
+            slide.to = 0
+            slide.restart()
+        }
+    }
+
+    function retract() {
+        hold.stop()
+        open = false
+        slide.to = -label.height
+        slide.restart()
+    }
+
+    // Always through callLater: a source's text can change before its active
+    // does, and would leave an empty or stale label behind.
+    function sync() {
+        if (!current?.active) return
+        icon = current.icon
+        text = current.text
+        tone = current.tone
+    }
+
+    onSuppressedChanged: {
+        if (!suppressed) return
+        hold.stop()
+        slide.stop()
+        open = false
+        current = null
+        label.y = -label.height
+    }
+
+    Connections {
+        target: root.current
+        function onIconChanged() { Qt.callLater(root.sync) }
+        function onTextChanged() { Qt.callLater(root.sync) }
+        function onActiveChanged() { if (!root.current.active) root.retract() }
+    }
+
+    Timer {
+        id: hold
+        interval: Theme.durNormal + 4000
+        onTriggered: root.retract()
+    }
+
+    NumberAnimation {
+        id: slide
+        target: label
+        property: "y"
+        duration: Theme.durNormal
+        // No overshoot: it would pull the flares off the frame.
+        easing.type: Easing.OutCubic
+        onFinished: if (!root.open) root.current = null
+    }
+
+    Row {
+        x: Math.round((root.width - width) / 2)
+        y: (Theme.frameThickness - 4) / 2
+        spacing: root.spacing
+
+        Repeater {
+            model: StatusSources.all
+
+            Rectangle {
+                id: light
+                required property StatusSource modelData
+                visible: modelData.active
+                width: root.segmentWidth
+                height: 4
+                radius: 2
+                color: Theme.lightColor(modelData.tone)
+
+                Connections {
+                    target: light.modelData
+                    function onActiveChanged() { if (light.modelData.active) root.show(light.modelData) }
+                }
+            }
+        }
+    }
+
+    Item {
+        y: Theme.frameThickness
+        width: parent.width
+        // Room for the surface's stretch while it opens.
+        height: label.height + 2
+        clip: true
+        visible: label.y > -label.height
+
+        Item {
+            id: label
+            x: Math.round((parent.width - width) / 2)
+            y: -height
+            width: 2 * Math.ceil((content.implicitWidth + 28) / 2)
+            height: 30
+
+            ZenPanelSurface {
+                targetWidth: label.width
+                panelHeight: label.height
+                open: root.open
+                opacity: 1
+                fillColor: "#000000"
+            }
+
+            Row {
+                id: content
+                anchors.centerIn: parent
+                spacing: 6
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.icon
+                    color: root.tint
+                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.text
+                    color: root.tone === "neutral" ? Theme.clrText : root.tint
+                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                }
+            }
+        }
+    }
+}
