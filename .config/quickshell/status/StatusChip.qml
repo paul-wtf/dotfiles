@@ -6,6 +6,7 @@ Rectangle {
 
     required property StatusSource source
     property real maxWidth: Infinity
+    signal clicked()
 
     readonly property color tint: Theme.toneColor(source.tone)
     readonly property real iconSpace: iconText.visible ? iconText.implicitWidth + 6 : 0
@@ -40,6 +41,6 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: chip.source.clicked()
+        onClicked: chip.clicked()
     }
 }

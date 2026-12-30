@@ -371,7 +371,10 @@ PanelWindow {
             Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 26
-                StatusChips { maxWidth: parent.width }
+                StatusChips {
+                    maxWidth: parent.width
+                    onMainFocusRequested: dash.mainFocusRequested()
+                }
             }
             WeekStrip {
                 Layout.fillWidth: true
@@ -390,6 +393,7 @@ PanelWindow {
                 Layout.fillHeight: true
                 overBackdrop: dash.backdrop
                 onPowerRequested: dash.powerRequested()
+                onMainFocusRequested: dash.mainFocusRequested()
             }
         }
 

@@ -5,6 +5,7 @@ Row {
     id: chips
 
     property real maxWidth: Infinity
+    signal mainFocusRequested()
     property list<StatusSource> sources: StatusSources.all
 
     readonly property real chipCap: {
@@ -36,6 +37,10 @@ Row {
             source: modelData
             visible: shown
             maxWidth: chips.chipCap
+            onClicked: {
+                chips.mainFocusRequested()
+                modelData.clicked()
+            }
         }
     }
 }

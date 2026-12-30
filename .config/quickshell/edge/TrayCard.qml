@@ -7,6 +7,7 @@ EdgeCard {
     id: card
 
     signal powerRequested()
+    signal mainFocusRequested()
 
     Flickable {
         anchors {
@@ -60,8 +61,12 @@ EdgeCard {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         longPressThreshold: 0.5
                         onTapped: (point, button) => {
-                            if (button === Qt.RightButton || cell.modelData.onlyMenu) menu.open()
-                            else cell.modelData.activate()
+                            if (button === Qt.RightButton || cell.modelData.onlyMenu) {
+                                menu.open()
+                            } else {
+                                card.mainFocusRequested()
+                                cell.modelData.activate()
+                            }
                         }
                         // The menu opens on release: opened under a held press, it
                         // takes the release and the icon stays pressed for good.
