@@ -43,7 +43,8 @@ PanelWindow {
         // RadiantLyrics waits before asking TIDAL. 0 still waits for the event
         // loop, so a change of player has settled.
         interval: !RadiantLyrics.belongTo(dash.player) || RadiantLyrics.lyricsMissing ? 0 : 10000
-        running: dash.player !== null && !dash.showLyrics && !dash.bigCover
+        // Without a backdrop there is no art, and CoverArt still holds the last cover.
+        running: dash.player !== null && dash.backdrop && !dash.showLyrics && !dash.bigCover
         onTriggered: dash.bigCover = true
     }
 
@@ -57,6 +58,7 @@ PanelWindow {
     // On a track change the art URL goes empty for a moment; that must not blank it.
     readonly property string artUrl: player?.trackArtUrl ?? ""
     property bool backdrop: false
+    onBackdropChanged: if (!backdrop) bigCover = false
     onArtUrlChanged: syncBackdrop()
     Component.onCompleted: { syncBackdrop(); titleSettle.restart() }
     function syncBackdrop() {
@@ -319,6 +321,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignRight
                 text: stat.detail
+                elide: Text.ElideRight
                 color: stat.history2.length ? stat.tint2 : Theme.clrSubtext0
                 font { family: dash.font; pixelSize: 14 }
             }
@@ -494,7 +497,7 @@ PanelWindow {
                             radius: 12
                             source: MediaPlayers.tidalArt(dash.artUrl, 640)
                             onSwapStarting: source => CoverAccent.request(source)
-                            // Cannot be measured either, which ends in the fallback colour.
+                            // The sampler will most likely fail too and fall back to teal.
                             onLoadFailed: source => CoverAccent.request(source)
                         }
                     }
@@ -615,7 +618,6 @@ PanelWindow {
                     }
                 }
 
-                // The lyrics, or without them the cover.
                 Item {
                     id: stage
                     Layout.fillWidth: true

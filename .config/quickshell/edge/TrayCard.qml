@@ -92,7 +92,7 @@ EdgeCard {
         width: 64
         height: 64
         radius: 16
-        color: powerTap.pressed ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+        color: powerTap.pressed ? Theme.clrPressed : "transparent"
 
         Text {
             anchors.centerIn: parent

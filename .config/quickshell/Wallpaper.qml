@@ -8,7 +8,7 @@ PanelWindow {
     id: root
 
     property color accent: Theme.accent
-    // Painted but never seen: a Canvas only paints while it is visible.
+    // Rendered but never seen. The sampler lives here and needs a window.
     default property alias sampler: slot.data
 
     anchors { top: true; left: true; right: true; bottom: true }

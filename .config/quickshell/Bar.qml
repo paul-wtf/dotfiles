@@ -256,7 +256,7 @@ PanelWindow {
                     visible: false
                 }
 
-                // ── Capsule mit gleitendem Teal-Indikator ─────────────────────
+                // ── Capsule mit gleitendem Akzent-Indikator ────────────────────
                 Rectangle {
                     Layout.alignment: Qt.AlignVCenter
                     // implicit*, nicht width/height: das RowLayout layoutet nach

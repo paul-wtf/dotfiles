@@ -64,13 +64,6 @@ PanelWindow {
     readonly property string nfFont: "JetBrainsMono Nerd Font"
 
     // ── Fenster ──────────────────────────────────────────────────────────────
-    screen: {
-        for (var i = 0; i < Quickshell.screens.length; i++)
-            if (Quickshell.screens[i].name === "HDMI-A-1")
-                return Quickshell.screens[i]
-        return Quickshell.screens[0]
-    }
-
     anchors { top: true; left: true; right: true }
     margins { top: Theme.topInset; left: 12; right: 12 }
     exclusiveZone: -1

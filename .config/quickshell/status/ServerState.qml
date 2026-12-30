@@ -45,10 +45,10 @@ Singleton {
                     const s = JSON.parse(d)
                     root.keys = s.keys ?? 0
                     const complete = (s.failed ?? 0) === 0
-                    const polled = s.down ?? []
+                    const names = s.down ?? []
                     root.down = complete || root.unknown
-                        ? polled
-                        : root.down.concat(polled.filter(n => !root.down.includes(n)))
+                        ? names
+                        : root.down.concat(names.filter(n => !root.down.includes(n)))
                     if (complete)
                         root.lastFullSuccess = Date.now()
                     // No keys: the keyring is still locked. Unknown: a key that

@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The most prominent vivid colour of RGBA pixel data, lightened to read on a
-// dark background; null for covers without one (greyscale).
 function accentOf(data) {
     const bins = 24
     const weight = new Array(bins).fill(0)

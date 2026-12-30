@@ -126,6 +126,7 @@ Item {
 
                                 required property HyprlandWorkspace modelData
                                 readonly property bool shown: screenBox.monitor?.activeWorkspace === modelData
+                                readonly property bool inert: shown && screenBox.own
                                 readonly property real zoom: Math.min(width / screenBox.layoutWidth, height / screenBox.layoutHeight)
                                 readonly property real screenWidth: screenBox.layoutWidth * zoom
                                 readonly property real screenHeight: screenBox.layoutHeight * zoom
@@ -135,7 +136,7 @@ Item {
                                 width: row.share * (shown ? 3 : 1)
                                 height: tiles.height
                                 radius: 6
-                                color: tap.pressed ? Theme.clrSurface1
+                                color: tap.pressed && !inert ? Theme.clrSurface1
                                      : shown ? Theme.clrSurface0 : Qt.alpha(Theme.clrSurface0, 0.35)
 
                                 Text {
@@ -195,7 +196,7 @@ Item {
                                 MouseArea {
                                     id: tap
                                     anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
+                                    cursorShape: tile.inert ? Qt.ArrowCursor : Qt.PointingHandCursor
                                     // With binds:workspace_back_and_forth, focusing the current
                                     // workspace would leave it.
                                     onClicked: {

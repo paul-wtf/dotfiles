@@ -27,13 +27,6 @@ PanelWindow {
     }
 
     // ── Fenster ──────────────────────────────────────────────────────────────
-    screen: {
-        for (var i = 0; i < Quickshell.screens.length; i++)
-            if (Quickshell.screens[i].name === "HDMI-A-1")
-                return Quickshell.screens[i]
-        return Quickshell.screens[0]
-    }
-
     anchors { top: true; left: true; right: true }
     margins { top: Theme.topInset; left: 12; right: 12 }
     exclusiveZone: -1
@@ -138,7 +131,7 @@ PanelWindow {
                         width: badgeText.implicitWidth + 12
                         radius: 4
                         color: Qt.rgba(Theme.clrSky.r, Theme.clrSky.g, Theme.clrSky.b, 0.10)
-                        border { color: Qt.rgba(0.537, 0.863, 0.922, 0.25); width: 1 }
+                        border { color: Qt.alpha(Theme.clrSky, 0.25); width: 1 }
                         Text {
                             id: badgeText
                             anchors.centerIn: parent

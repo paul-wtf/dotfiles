@@ -10,7 +10,7 @@ EdgeCard {
     pressed: tap.pressed
     implicitHeight: rows.implicitHeight + 36
 
-    component Row: RowLayout {
+    component UsageRow: RowLayout {
         id: row
 
         property string label
@@ -57,21 +57,21 @@ EdgeCard {
         anchors { left: parent.left; right: parent.right; margins: 20; verticalCenter: parent.verticalCenter }
         spacing: 14
 
-        Row {
+        UsageRow {
             label: "Claude · week"
             percent: Usage.claudePercent("Woche")
             value: Usage.claudeValue("Woche")
             severity: Usage.claudeSeverity("Woche")
             stale: Usage.claudeStale
         }
-        Row {
+        UsageRow {
             label: "Antigravity · 5h"
             percent: Usage.agyPercent("5h")
             value: Usage.agyValue("5h")
             severity: Usage.agySeverity("5h")
             stale: Usage.agyStale
         }
-        Row {
+        UsageRow {
             label: "Antigravity · week"
             percent: Usage.agyPercent("Woche")
             value: Usage.agyValue("Woche")

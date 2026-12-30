@@ -67,6 +67,8 @@ Singleton {
     readonly property color clrSapphire: "#74c7ec"
     readonly property color clrMauve:    "#cba6f7"
     readonly property color clrPink:     "#f5c2e7"
+    // Under a pressed control on the cover backdrop or on no card at all.
+    readonly property color clrPressed:  Qt.rgba(1, 1, 1, 0.12)
 
     // ── Accent ────────────────────────────────────────────────────────
     readonly property color  accentTarget: CoverAccent.valid ? CoverAccent.color : clrTeal
@@ -118,7 +120,6 @@ Singleton {
     readonly property color searchBg:     "#1e1e2e"
     readonly property int   searchRadius: 20
 
-    // With a frame instead of a bar, panels are translucent sheets hanging off it.
     readonly property bool  sheetMode:  edgeMode
     // QML reads eight digits as #AARRGGBB.
     readonly property color sheetBg:    "#eb181825"

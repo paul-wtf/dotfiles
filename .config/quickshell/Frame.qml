@@ -3,8 +3,7 @@ import Quickshell.Wayland
 import QtQuick
 import qs.status
 
-// One click-through window draws the frame and its four concave viewport
-// corners. No exclusive zones: the gaps set in Theme.qml keep windows clear.
+// No exclusive zones: the gaps set in Theme.qml keep windows clear.
 PanelWindow {
     id: frame
 

@@ -17,6 +17,7 @@ check("grey cover has no accent", accentOf(pixels([576, [128, 128, 128]])) === n
 const blue = accentOf(pixels([576, [0, 128, 255]]))
 check("blue cover: hue", blue !== null && Math.abs(blue.h - 0.583) <= 0.01)
 check("blue cover: saturation clamped to 0.85", blue !== null && blue.s === 0.85)
+check("dull cover: saturation raised to 0.45", accentOf(pixels([576, [90, 110, 128]]))?.s === 0.45)
 check("blue cover: lightness 0.72", blue !== null && blue.l === 0.72)
 check("5 of 576 vivid pixels: no accent", accentOf(pixels([571, white], [5, red])) === null)
 check("76 of 576 vivid pixels: accent", accentOf(pixels([500, white], [76, red])) !== null)

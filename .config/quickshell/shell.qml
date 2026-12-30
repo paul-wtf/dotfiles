@@ -20,7 +20,8 @@ ShellRoot {
     onClaudeOpenChanged:    if (claudeOpen) sidePanelOpen = false
 
     readonly property var mainScreen:
-        Quickshell.screens.find(s => s.name === "HDMI-A-1") ?? Quickshell.screens[0]
+        Quickshell.screens.find(s => s.name === "HDMI-A-1")
+            ?? Quickshell.screens.find(s => s !== edgeScreen) ?? Quickshell.screens[0]
 
     function focusMain() {
         Hyprland.dispatch("hl.dsp.focus({ monitor = \"" + mainScreen.name + "\" })")
@@ -88,6 +89,8 @@ ShellRoot {
 
     readonly property var edgeScreen: Quickshell.screens.find(s => s.name === "DP-3") ?? null
     readonly property bool edgeMode: edgeScreen !== null && !Host.isLaptop
+    // Their overlays go with the bar and would reopen with it.
+    onEdgeModeChanged: if (edgeMode) statsOpen = musicOpen = false
     Binding { target: StatusPolling; property: "enabled"; value: root.edgeMode }
     Binding { target: Theme; property: "edgeMode"; value: root.edgeMode }
     Binding { target: Theme; property: "mainFullscreen"; value: root.mainFullscreen }
@@ -124,12 +127,14 @@ ShellRoot {
             }
 
             StatsOverlay {
+                screen:     root.mainScreen
                 visible:    !root.mainHidden
                 statsOpen:  root.statsOpen
                 panelWidth: barWindow.centerIslandWidth
             }
 
             MusicOverlay {
+                screen:        root.mainScreen
                 visible:       !root.mainHidden
                 musicOpen:     root.musicOpen
                 islandX:       barWindow.musicIslandX
@@ -146,7 +151,7 @@ ShellRoot {
                 margins { top: Theme.topInset }
                 exclusiveZone: -1
                 color: "transparent"
-                visible: root.musicOpen
+                visible: root.musicOpen && !root.mainHidden
                 MouseArea {
                     anchors.fill: parent
                     onClicked: root.musicOpen = false
@@ -160,7 +165,7 @@ ShellRoot {
                 margins { top: Theme.topInset }
                 exclusiveZone: -1
                 color: "transparent"
-                visible: root.statsOpen
+                visible: root.statsOpen && !root.mainHidden
                 MouseArea {
                     anchors.fill: parent
                     onClicked: root.statsOpen = false
@@ -257,6 +262,7 @@ ShellRoot {
     }
 
     ClaudeOverlay {
+        screen:          root.mainScreen
         visible:         !root.mainHidden
         claudeOpen:      root.claudeOpen
         centred:         root.mainBar === null
