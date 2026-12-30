@@ -368,13 +368,11 @@ PanelWindow {
                 font { family: dash.font; pixelSize: 22 }
             }
 
-            Item {
+            StatusChips {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 26
-                StatusChips {
-                    maxWidth: parent.width
-                    onMainFocusRequested: dash.mainFocusRequested()
-                }
+                // Two rows of chips, reserved so that nothing below moves.
+                Layout.preferredHeight: 60
+                onMainFocusRequested: dash.mainFocusRequested()
             }
             WeekStrip {
                 Layout.fillWidth: true

@@ -5,7 +5,7 @@ Rectangle {
     id: chip
 
     required property StatusSource source
-    property real maxWidth: Infinity
+    required property real maxWidth
     signal clicked()
 
     readonly property color tint: Theme.toneColor(source.tone)

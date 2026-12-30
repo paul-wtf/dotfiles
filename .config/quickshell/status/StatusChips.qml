@@ -1,41 +1,45 @@
 import QtQuick
 import qs
 
-Row {
+Flow {
     id: chips
 
-    property real maxWidth: Infinity
     signal mainFocusRequested()
-    property list<StatusSource> sources: StatusSources.all
 
+    // The widest chip width at which all active chips still fit in two rows.
     readonly property real chipCap: {
         const naturals = []
         for (let i = 0; i < rep.count; i++) {
             const c = rep.itemAt(i)
-            if (c && c.shown) naturals.push(c.naturalWidth)
+            if (c?.modelData.active) naturals.push(c.naturalWidth)
         }
-        if (naturals.length === 0) return Infinity
-        naturals.sort((a, b) => a - b)
-        let avail = maxWidth - spacing * (naturals.length - 1)
-        for (let i = 0; i < naturals.length; i++) {
-            const share = avail / (naturals.length - i)
-            if (naturals[i] > share) return Math.max(0, share)
-            avail -= naturals[i]
+        const fits = cap => {
+            let rows = 1, x = 0
+            for (const natural of naturals) {
+                const w = Math.min(natural, cap)
+                if (x > 0 && x + w > width) {
+                    rows++
+                    x = 0
+                }
+                x += w + spacing
+            }
+            return rows <= 2
         }
-        return Infinity
+        let cap = Math.min(width, Math.ceil(Math.max(0, ...naturals)))
+        while (cap > 0 && !fits(cap)) cap--
+        return cap
     }
 
     spacing: 8
 
     Repeater {
         id: rep
-        model: chips.sources
+        model: StatusSources.all
 
         StatusChip {
             required property StatusSource modelData
-            readonly property bool shown: modelData.active
             source: modelData
-            visible: shown
+            visible: modelData.active
             maxWidth: chips.chipCap
             onClicked: {
                 chips.mainFocusRequested()
