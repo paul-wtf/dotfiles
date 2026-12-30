@@ -90,6 +90,11 @@ ShellRoot {
     readonly property bool edgeMode: edgeScreen !== null && !Host.isLaptop
     Binding { target: StatusPolling; property: "enabled"; value: root.edgeMode }
     Binding { target: Theme; property: "edgeMode"; value: root.edgeMode }
+    Binding {
+        target: Theme
+        property: "framedMonitor"
+        value: root.edgeMode && !root.mainHidden ? root.mainScreen.name : ""
+    }
 
     // With the Edge as bar, the main monitor has no bar and nothing that docks to it.
     readonly property var mainBar: barLoader.item?.bar ?? null
@@ -233,10 +238,12 @@ ShellRoot {
             // Launcher, power menu and special workspace open on the focused monitor.
             onSearchRequested: {
                 root.focusMain()
+                Theme.aimRofi(root.mainScreen.name)
                 Quickshell.execDetached(["launcher"])
             }
             onPowerRequested: {
                 root.focusMain()
+                Theme.aimRofi(root.mainScreen.name)
                 Quickshell.execDetached(["/bin/sh",
                     Qt.resolvedUrl("scripts/powermenu.sh").toString().replace("file://", "")])
             }

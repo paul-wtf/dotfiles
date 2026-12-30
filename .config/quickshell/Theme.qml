@@ -155,7 +155,10 @@ Singleton {
         hyprProc.running = true
     }
 
-    onAccentSettled: applyHyprland()
+    onAccentSettled: {
+        applyHyprland()
+        writeLive(focusFramed)
+    }
     // Later: gapTop has not followed edgeMode yet when this handler runs.
     onEdgeModeChanged: Qt.callLater(applyHyprland)
 
@@ -166,5 +169,37 @@ Singleton {
             root.hyprSent = ""
             root.applyHyprland()
         }
+    }
+
+    // ── rofi & hyprlock ───────────────────────────────────────────────
+    // Both read their colours from a file when they start.
+
+    // Set by shell.qml: the monitor that shows the frame's top side, "" for none.
+    property string framedMonitor: ""
+    readonly property bool focusFramed: Hyprland.focusedMonitor?.name === framedMonitor
+    onFocusFramedChanged: writeLive(focusFramed)
+
+    // An unchanged string raises no change signal, so no file is written twice.
+    property string rofiLive: ""
+    property string hyprlockLive: ""
+    FileView { id: rofiFile; path: root.stateDir + "/rofi-live.rasi"; preload: false }
+    FileView { id: hyprlockFile; path: root.stateDir + "/accent-hyprlock.conf"; preload: false }
+    onRofiLiveChanged: rofiFile.setText(rofiLive)
+    onHyprlockLiveChanged: hyprlockFile.setText(hyprlockLive)
+
+    function writeLive(framed) {
+        // The frame reserves no space. The bar does, and rofi keeps clear of it itself.
+        const offset = framed ? frameThickness : 0
+        rofiLive = "* { accent: #" + accentHex + "; selected-bg: #" + accentHex + "24; }\n" +
+            "element-text { highlight: bold #" + accentHex + "; }\n" +
+            "window { y-offset: " + offset + "px; }\n"
+        hyprlockLive = "$accent = rgb(" + accentHex + ")\n"
+    }
+
+    // A rofi started right after the shell moves the focus would read the file
+    // before the focus event has reached Quickshell.
+    function aimRofi(monitor) {
+        writeLive(monitor === framedMonitor)
+        rofiFile.waitForJob()
     }
 }
