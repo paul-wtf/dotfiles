@@ -93,7 +93,6 @@ Singleton {
     readonly property int  frameThickness: 10
     readonly property int  viewportRadius: 16
     readonly property int  filletSize:     12    // konkave Flares an Panel-Oberkanten
-    readonly property bool shadowEnabled:  true  // weicher Schatten nur auf freien Cards
 
     // ── Motion ────────────────────────────────────────────────────────
     readonly property int durFast:   200   // Farbe/Opacity

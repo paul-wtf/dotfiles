@@ -87,7 +87,7 @@ PanelWindow {
         color: Theme.searchBg
         radius: Theme.searchRadius
 
-        layer.enabled: Theme.shadowEnabled
+        layer.enabled: true
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: Qt.rgba(0, 0, 0, 0.45)
