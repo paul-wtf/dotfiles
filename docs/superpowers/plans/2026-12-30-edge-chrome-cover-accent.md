@@ -22,7 +22,7 @@
 - The dotfiles repo is public: no keys, no account names. Monitor names only where the repo already has them (`shell.qml`).
 - Comments: default none, English where one earns its place (foreign behaviour, a missing thing, an arbitrary-looking number).
 - Commits: Conventional Commits, scope `quickshell` or `rofi` in dotfiles, `hyprland`, `kitty`, `hyprlock` or `desktop` in nixos; signed (default config, never switched off); no co-author or tool attribution lines anywhere.
-- No merge, no release, no `nixos-rebuild` without Paul's explicit yes.
+- No merge, no release, no `nixos-rebuild` without Paul's explicit yes. Paul approved this plan on 2026-12-30 with the instruction to stop at the open pull requests, so Task 15 ends after Step 4.
 - Scratch output (screenshots, logs) goes to `~/.cache/scratch/edge-chrome/`, deleted at the end.
 
 ## Dev loop (every QML task)
