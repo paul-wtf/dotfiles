@@ -26,6 +26,12 @@ ShellRoot {
         Hyprland.dispatch("hl.dsp.focus({ monitor = \"" + mainScreen.name + "\" })")
     }
 
+    // A workspace name may hold any character.
+    function luaString(s) {
+        return "\"" + s.replace(/\\/g, "\\\\").replace(/"/g, "\\\"")
+            .replace(/\n/g, "\\n").replace(/\r/g, "\\r") + "\""
+    }
+
     // Hidden layers still commit, and every commit makes Hyprland present an
     // extra frame, which breaks VRR under a fullscreen game.
     // Not a window's screen: a window emits screenChanged each time it is shown,
@@ -217,11 +223,23 @@ ShellRoot {
             dndEnabled: root.dnd
             onDndToggled: root.dnd = !root.dnd
             onOverviewRequested: overview.toggle()
-            // Opened unseen, the overlay would pop up when the game ends.
+            // Opened unseen, the overlay or the panel would pop up when the game ends.
             onClaudeRequested: if (!root.mainHidden) root.claudeOpen = !root.claudeOpen
-            onPowerRequested: Quickshell.execDetached(["/bin/sh",
-                Qt.resolvedUrl("scripts/powermenu.sh").toString().replace("file://", "")])
-            onSpecialRequested: name => Hyprland.dispatch("hl.dsp.workspace.toggle_special(\"" + name + "\")")
+            onPanelRequested: if (!root.mainHidden) root.sidePanelOpen = !root.sidePanelOpen
+            // Launcher, power menu and special workspace open on the focused monitor.
+            onSearchRequested: {
+                root.focusMain()
+                Quickshell.execDetached(["launcher"])
+            }
+            onPowerRequested: {
+                root.focusMain()
+                Quickshell.execDetached(["/bin/sh",
+                    Qt.resolvedUrl("scripts/powermenu.sh").toString().replace("file://", "")])
+            }
+            onSpecialRequested: name => {
+                root.focusMain()
+                Hyprland.dispatch("hl.dsp.workspace.toggle_special(" + root.luaString(name) + ")")
+            }
             onMainFocusRequested: root.focusMain()
         }
     }

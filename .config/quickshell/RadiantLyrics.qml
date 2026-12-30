@@ -151,9 +151,6 @@ Singleton {
         })) }
     }
 
-    readonly property bool connected: state !== null
-    readonly property string hint: connected ? "No synced lyrics for this track"
-        : fromOxytide ? "Lyrics need the API in Oxytide's settings" : "Lyrics need the RadiantBridge plugin in Tidal"
     readonly property bool playing: state?.playing ?? false
     readonly property string trackId: state?.trackId ?? ""
     // { coverUrl, at (epoch ms), spanMs } of TIDAL's last crossfade, from the bridge.

@@ -26,10 +26,22 @@ PanelWindow {
     signal powerRequested()
     signal specialRequested(string name)
     signal mainFocusRequested()
+    signal panelRequested()
+    signal searchRequested()
 
     readonly property string font: "JetBrainsMono Nerd Font"
     readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
     readonly property bool showLyrics: RadiantLyrics.model !== null && RadiantLyrics.belongTo(player)
+
+    // Lyrics arrive a moment after a track change; the cover must not grow and
+    // shrink in between.
+    property bool bigCover: false
+    onShowLyricsChanged: if (showLyrics) bigCover = false
+    Timer {
+        interval: 2000
+        running: !dash.showLyrics && !dash.bigCover
+        onTriggered: dash.bigCover = true
+    }
 
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "edge-dashboard"
@@ -52,8 +64,6 @@ PanelWindow {
         }
     }
     Timer { id: backdropOff; interval: 1500; onTriggered: dash.backdrop = false }
-
-    readonly property color cardPressed: backdrop ? Qt.rgba(1, 1, 1, 0.12) : Theme.clrSurface1
 
     // ── Playback position ─────────────────────────────────────────────────────
     // Read from the player four times a second; after a seek the bar holds the
@@ -91,7 +101,7 @@ PanelWindow {
         return isNaN(w) ? "" : Math.round(w) + " W"
     }
     function details(clock, power, temp) {
-        return [clockText(clock), powerText(power), temp + "°C"].filter(t => t !== "").join("  ·  ") + "  "
+        return [clockText(clock), powerText(power), temp + "°C"].filter(t => t !== "").join("  ·  ")
     }
 
     KawarpBackdrop {
@@ -286,13 +296,20 @@ PanelWindow {
 
         ColumnLayout {
             anchors { fill: parent; margins: 14 }
-            spacing: 6
+            spacing: 4
             RowLayout {
                 Layout.fillWidth: true
                 Text { text: stat.icon + "  " + stat.title; color: stat.tint; font { family: dash.font; pixelSize: 15; bold: true } }
                 Item { Layout.fillWidth: true }
-                Text { text: stat.detail; color: stat.history2.length ? stat.tint2 : Theme.clrSubtext0; font { family: dash.font; pixelSize: 14 } }
                 Text { text: stat.value; color: Theme.clrText; font { family: dash.font; pixelSize: 22; bold: true } }
+            }
+            // An empty Text keeps its line, so the four graphs stay level.
+            Text {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignRight
+                text: stat.detail
+                color: stat.history2.length ? stat.tint2 : Theme.clrSubtext0
+                font { family: dash.font; pixelSize: 14 }
             }
             Item {
                 Layout.fillWidth: true
@@ -376,7 +393,7 @@ PanelWindow {
 
         // ── System stats and touch buttons ────────────────────────────────────
         ColumnLayout {
-            Layout.preferredWidth: 418
+            Layout.preferredWidth: 620
             Layout.fillWidth: false
             Layout.fillHeight: true
             spacing: 14
@@ -384,24 +401,28 @@ PanelWindow {
             GridLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                columns: 1
+                columns: 2
                 rowSpacing: 14
                 columnSpacing: 14
+                uniformCellWidths: true
+                uniformCellHeights: true
 
                 StatCard { icon: "󰻠"; title: "CPU"; tint: Theme.clrGreen; value: SysStats.cpuUsage + "%"; detail: dash.details(SysStats.cpuClock, SysStats.cpuPower, SysStats.cpuTemp); history: SysStats.cpuHistory }
                 StatCard { icon: "󰢮"; title: "GPU"; tint: Theme.clrTeal; value: SysStats.gpuUsage + "%"; detail: dash.details(SysStats.gpuClock, SysStats.gpuPower, SysStats.gpuTemp); history: SysStats.gpuHistory }
                 StatCard { icon: "󰍛"; title: "RAM"; tint: Theme.clrMauve; value: SysStats.ramUsed + " GB"; detail: ""; history: SysStats.ramHistory; maxValue: 64 }
-                StatCard { icon: "󰈀"; title: "NET"; tint: Theme.clrBlue; value: "↓ " + SysStats.netDown; detail: "↑ " + SysStats.netUp + "  "; history: SysStats.netDownHistory; maxValue: dash.netMax
+                StatCard { icon: "󰈀"; title: "NET"; tint: Theme.clrBlue; value: "↓ " + SysStats.netDown; detail: "↑ " + SysStats.netUp; history: SysStats.netDownHistory; maxValue: dash.netMax
                            history2: SysStats.netUpHistory; tint2: Theme.clrPeach }
             }
 
             GridLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: false
-                Layout.preferredHeight: 190
-                columns: 3
+                Layout.preferredHeight: 268
+                columns: 4
                 rowSpacing: 14
                 columnSpacing: 14
+                uniformCellWidths: true
+                uniformCellHeights: true
 
                 TouchButton { icon: "󰂛"; label: "DND"; active: dash.dndEnabled; onTapped: dash.dndToggled() }
                 TouchButton { icon: "󰅶"; label: "Awake"; active: Awake.on; onTapped: Awake.toggle() }
@@ -409,6 +430,8 @@ PanelWindow {
                 TouchButton { icon: "󰕰"; label: "Overview"; onTapped: dash.overviewRequested() }
                 TouchButton { icon: "󰝚"; label: "Music"; onTapped: Hyprland.dispatch("hl.dsp.focus({ workspace = 4 })") }
                 TouchButton { icon: "󰌾"; label: "Lock"; onTapped: dash.run("loginctl lock-session") }
+                TouchButton { icon: "󰍜"; label: "Panel"; onTapped: dash.panelRequested() }
+                TouchButton { icon: "󰍉"; label: "Search"; onTapped: dash.searchRequested() }
             }
         }
 
@@ -434,17 +457,28 @@ PanelWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: false
+                    // Keeps the controls where they are when the cover leaves the row.
+                    Layout.minimumHeight: 132
                     spacing: 20
 
-                    CoverArt {
-                        id: coverView
+                    Item {
+                        id: coverSlot
                         Layout.preferredWidth: 132
                         Layout.preferredHeight: 132
-                        radius: 12
-                        source: MediaPlayers.tidalArt(dash.artUrl, 640)
-                        onSwapStarting: source => CoverAccent.request(source)
-                        // Cannot be measured either, which ends in the fallback colour.
-                        onLoadFailed: source => CoverAccent.request(source)
+                        visible: !dash.bigCover
+
+                        CoverArt {
+                            id: coverView
+                            parent: dash.bigCover ? stage : coverSlot
+                            anchors.centerIn: parent
+                            width: Math.min(parent.width, parent.height)
+                            height: width
+                            radius: 12
+                            source: MediaPlayers.tidalArt(dash.artUrl, 640)
+                            onSwapStarting: source => CoverAccent.request(source)
+                            // Cannot be measured either, which ends in the fallback colour.
+                            onLoadFailed: source => CoverAccent.request(source)
+                        }
                     }
 
                     ColumnLayout {
@@ -538,13 +572,19 @@ PanelWindow {
                                 { icon: dash.playing ? "󰏤" : "󰐊", act: () => dash.player?.togglePlaying() },
                                 { icon: "󰒭", act: () => dash.player?.next() }
                             ]
-                            Rectangle {
+                            EdgeCard {
+                                id: control
                                 required property var modelData
                                 required property int index
                                 width: index === 1 ? 84 : 68
                                 height: width
                                 radius: width / 2
-                                color: index === 1 ? Theme.accent : (ctl.pressed ? dash.cardPressed : "transparent")
+                                overBackdrop: dash.backdrop
+                                pressed: ctl.pressed
+                                Binding on color {
+                                    when: control.index === 1 || !control.pressed
+                                    value: control.index === 1 ? Theme.accent : "transparent"
+                                }
                                 Text {
                                     anchors.centerIn: parent
                                     text: parent.modelData.icon
@@ -557,26 +597,22 @@ PanelWindow {
                     }
                 }
 
-                // Radiant Lyrics' view, fed by the RadiantBridge Luna plugin.
-                LyricsView {
+                // The lyrics, or without them the cover.
+                Item {
+                    id: stage
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    visible: dash.showLyrics
-                    seek: ms => {
-                        if (!dash.player) return
-                        dash.player.position = ms / 1000
-                        if (!dash.playing) dash.player.play()
+
+                    // Radiant Lyrics' view, fed by the RadiantBridge Luna plugin.
+                    LyricsView {
+                        anchors.fill: parent
+                        visible: dash.showLyrics
+                        seek: ms => {
+                            if (!dash.player) return
+                            dash.player.position = ms / 1000
+                            if (!dash.playing) dash.player.play()
+                        }
                     }
-                }
-                Text {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    visible: !dash.showLyrics
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: RadiantLyrics.hint
-                    color: Theme.clrSubtext0
-                    font { family: dash.font; pixelSize: 16 }
                 }
             }
         }
