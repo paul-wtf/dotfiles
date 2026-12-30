@@ -306,7 +306,9 @@ PanelWindow {
                                 }
                                 MouseArea {
                                     anchors.fill: parent
-                                    onClicked: Hyprland.dispatch("workspace " + modelData.id)
+                                    // With binds:workspace_back_and_forth, focusing the current
+                                    // workspace would leave it.
+                                    onClicked: if (!parent.isActive) Hyprland.dispatch("hl.dsp.focus({ workspace = " + modelData.id + " })")
                                     cursorShape: Qt.PointingHandCursor
                                 }
                             }
