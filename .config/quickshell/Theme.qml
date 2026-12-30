@@ -43,7 +43,6 @@ Singleton {
     readonly property color panelBg:     "#181825"
     readonly property color panelBgDeep: "#181825"
     readonly property int   radius:      20
-    readonly property color accent:      "#94e2d5"
     // Oberer Farbstopp des Audio-Visualizer-Gradienten (heller Sky-Highlight).
     readonly property color vizBarTop:   "#c8eef5"
 
@@ -68,6 +67,18 @@ Singleton {
     readonly property color clrMauve:    "#cba6f7"
     readonly property color clrPink:     "#f5c2e7"
 
+    // ── Accent ────────────────────────────────────────────────────────
+    readonly property color  accentTarget: CoverAccent.valid ? CoverAccent.color : clrTeal
+    readonly property string accentHex:    CoverAccent.valid ? CoverAccent.hex : String(clrTeal).slice(1)
+    property color accent: accentTarget
+    Behavior on accent { ColorAnimation { duration: 1500; easing.type: Easing.InOutQuad } }
+
+    // For programs outside the shell, which take a colour once instead of
+    // following the animation.
+    signal accentSettled()
+    onAccentTargetChanged: settle.restart()
+    Timer { id: settle; interval: 250; running: true; onTriggered: root.accentSettled() }
+
     // ── Bar ───────────────────────────────────────────────────────────
     // Die Bar SELBST ist die Fläche (Mantle, volle Breite, keine Margins);
     // die Inseln sind unsichtbare Layout-Container.
@@ -75,8 +86,8 @@ Singleton {
     readonly property int   barHeight: 44
 
     // ── Farbdisziplin ─────────────────────────────────────────────────
-    // Icons teal, Uhr sky, kritisches rot — sonst nichts.
-    readonly property color statIcon: clrTeal
+    // Icons im Akzent, Uhr sky, kritisches rot — sonst nichts.
+    readonly property color statIcon: accent
     function toneColor(tone) {
         switch (tone) {
         case "alert":  return clrRed
@@ -87,7 +98,7 @@ Singleton {
         }
     }
     readonly property color clockColor: clrSky
-    readonly property color wsActiveBg: clrTeal
+    readonly property color wsActiveBg: accent
     readonly property color wsActiveFg: clrCrust
 
     // ── Overlays & Panels ─────────────────────────────────────────────

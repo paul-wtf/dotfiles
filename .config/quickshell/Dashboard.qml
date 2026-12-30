@@ -51,10 +51,6 @@ PanelWindow {
     readonly property color cardColor: backdrop ? Qt.rgba(0, 0, 0, 0.32) : Theme.clrSurface0
     readonly property color cardPressed: backdrop ? Qt.rgba(1, 1, 1, 0.12) : Theme.clrSurface1
 
-    // Follows the cover while one is shown, changing along with its transition.
-    property color accent: backdrop && coverView.accentValid ? coverView.accent : Theme.accent
-    Behavior on accent { ColorAnimation { duration: 1500; easing.type: Easing.InOutQuad } }
-
     // ── Playback position ─────────────────────────────────────────────────────
     // Read from the player four times a second; after a seek the bar holds the
     // target until the player reports a position near it.
@@ -94,17 +90,11 @@ PanelWindow {
         return [clockText(clock), powerText(power), temp + "°C"].filter(t => t !== "").join("  ·  ") + "  "
     }
 
-    // TIDAL covers in the size Radiant uses for each spot (160 for the backdrop),
-    // so the crossfade's URL and the track's own compare equal.
-    function tidalArt(url, res) {
-        return String(url).replace(/^(https:\/\/resources\.tidal\.com\/images\/.+\/)\d+x\d+/, "$1" + res + "x" + res)
-    }
-
     KawarpBackdrop {
         id: backdropView
         anchors.fill: parent
         visible: dash.backdrop
-        source: dash.tidalArt(dash.artUrl, 160)
+        source: MediaPlayers.tidalArt(dash.artUrl, 160)
         playing: dash.playing
     }
 
@@ -118,8 +108,8 @@ PanelWindow {
                     || Date.now() >= x.at + x.spanMs)
                 return
             dash.crossfadeSeen = x.at
-            coverView.preempt(dash.tidalArt(x.coverUrl, 640), x.at, x.spanMs)
-            backdropView.preempt(dash.tidalArt(x.coverUrl, 160), x.at + x.spanMs)
+            coverView.preempt(MediaPlayers.tidalArt(x.coverUrl, 640), x.at, x.spanMs)
+            backdropView.preempt(MediaPlayers.tidalArt(x.coverUrl, 160), x.at + x.spanMs)
             if (x.title)
                 dash.announce(x.title, x.artist ?? "", x.at + x.spanMs / 2, x.at + x.spanMs + 2000)
         }
@@ -251,10 +241,10 @@ PanelWindow {
         Layout.fillWidth: true
         Layout.fillHeight: true
         radius: 16
-        color: active ? Qt.rgba(dash.accent.r, dash.accent.g, dash.accent.b, 0.22)
+        color: active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
              : tap.pressed ? dash.cardPressed : dash.cardColor
         border.width: active ? 1 : 0
-        border.color: dash.accent
+        border.color: Theme.accent
 
         ColumnLayout {
             anchors.centerIn: parent
@@ -262,7 +252,7 @@ PanelWindow {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: btn.icon
-                color: btn.active ? dash.accent : Theme.clrText
+                color: btn.active ? Theme.accent : Theme.clrText
                 font { family: dash.font; pixelSize: 30 }
             }
             Text {
@@ -338,7 +328,7 @@ PanelWindow {
 
             Text {
                 text: Qt.formatTime(dash.now, "HH:mm")
-                color: dash.accent
+                color: Theme.accent
                 font { family: dash.font; pixelSize: 128; bold: true }
             }
             Text {
@@ -386,7 +376,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             radius: 8
-                            color: today ? dash.accent : "transparent"
+                            color: today ? Theme.accent : "transparent"
                             Text {
                                 anchors.centerIn: parent
                                 text: parent.inMonth ? parent.day : ""
@@ -463,7 +453,8 @@ PanelWindow {
                         Layout.preferredWidth: 132
                         Layout.preferredHeight: 132
                         radius: 12
-                        source: dash.tidalArt(dash.artUrl, 640)
+                        source: MediaPlayers.tidalArt(dash.artUrl, 640)
+                        onSwapStarting: source => CoverAccent.request(source)
                     }
 
                     ColumnLayout {
@@ -486,7 +477,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: dash.shownArtist
-                                color: dash.accent
+                                color: Theme.accent
                                 elide: Text.ElideRight
                                 font { family: dash.font; pixelSize: 18 }
                             }
@@ -520,7 +511,7 @@ PanelWindow {
                                         width: parent.width * scrub.frac
                                         height: parent.height
                                         radius: parent.radius
-                                        color: dash.accent
+                                        color: Theme.accent
                                     }
                                 }
                                 Rectangle {
@@ -529,7 +520,7 @@ PanelWindow {
                                     radius: width / 2
                                     x: scrub.width * scrub.frac - width / 2
                                     anchors.verticalCenter: parent.verticalCenter
-                                    color: dash.accent
+                                    color: Theme.accent
                                     visible: dash.trackLength > 0
                                     Behavior on width { NumberAnimation { duration: 120 } }
                                 }
@@ -563,7 +554,7 @@ PanelWindow {
                                 width: index === 1 ? 84 : 68
                                 height: width
                                 radius: width / 2
-                                color: index === 1 ? dash.accent : (ctl.pressed ? dash.cardPressed : "transparent")
+                                color: index === 1 ? Theme.accent : (ctl.pressed ? dash.cardPressed : "transparent")
                                 Text {
                                     anchors.centerIn: parent
                                     text: parent.modelData.icon

@@ -7,7 +7,6 @@
 // at once instead of keeping whichever cover shows more.
 import QtQuick
 import QtQuick.Effects
-import "accent.js" as Accent
 
 Item {
     id: root
@@ -20,6 +19,9 @@ Item {
     property bool swapAnimated: true
     readonly property real defaultSpanS: 3   // coverTransitionSecs
     readonly property real landTimeoutS: 2   // LAND_TIMEOUT_S
+
+    // `source` is taking over the cover, now.
+    signal swapStarting(url source)
 
     property int current: 0
     readonly property var shown: current === 0 ? imgA : imgB
@@ -37,8 +39,14 @@ Item {
     onSourceChanged: follow()
 
     function follow() {
-        if (source == "" || keyOf(source) === keyOf(shown.source))
+        if (source == "")
             return
+        if (keyOf(source) === keyOf(shown.source)) {
+            // Skipped back before the other cover had loaded.
+            if (!early && spare.status === Image.Loading)
+                spare.source = ""
+            return
+        }
         if (swapping)
             finishSwap()
         early = null
@@ -46,6 +54,7 @@ Item {
             // Nothing to swap from yet: just show it.
             shown.source = source
             colour.measure(source)
+            swapStarting(source)
             return
         }
         load(source)
@@ -109,6 +118,7 @@ Item {
         const key = String(shown.source).replace(/\d+x\d+/, "#").split("?")[0]
         jitter = (strHash(key) % 1000) / 37
         colour.measure(shown.source)
+        swapStarting(shown.source)
         swapStart = e ? e.start : now
         swapSpan = e ? e.span : defaultSpanS
         if (e)
@@ -149,19 +159,14 @@ Item {
         }
     }
 
-    // accentValid stays false for covers without a vivid colour.
-    property color accent: "white"
-    property bool accentValid: false
-
-    // Mean colour of the new cover at 4x4, punched up (art-wave.ts meanColour),
-    // and the accent from a 24x24 sample.
+    // Mean colour of the new cover at 4x4, punched up (art-wave.ts meanColour).
     // Has to stay visible to paint; the cover on top hides it.
     Canvas {
         id: colour
         z: -1
         anchors.centerIn: parent
-        width: 24
-        height: 24
+        width: 4
+        height: 4
         property url pending: ""
         function measure(url) {
             pending = url
@@ -172,14 +177,7 @@ Item {
         onPaint: {
             if (pending == "" || !isImageLoaded(pending)) return
             const ctx = getContext("2d")
-            ctx.clearRect(0, 0, 24, 24)
-            ctx.drawImage(pending, 0, 0, 24, 24)
-            const a = Accent.accentOf(ctx.getImageData(0, 0, 24, 24).data)
-            root.accentValid = a !== null
-            if (a !== null)
-                root.accent = Qt.hsla(a.h, a.s, a.l, 1)
-
-            ctx.clearRect(0, 0, 24, 24)
+            ctx.clearRect(0, 0, 4, 4)
             ctx.drawImage(pending, 0, 0, 4, 4)
             const d = ctx.getImageData(0, 0, 4, 4).data
             let r = 0, g = 0, b = 0

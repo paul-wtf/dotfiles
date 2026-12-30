@@ -148,6 +148,10 @@ ShellRoot {
         }
     }
 
+    // Rather not the main monitor, whose wallpaper is hidden under a fullscreen game.
+    readonly property var samplerScreen:
+        Quickshell.screens.find(s => s !== mainScreen && s !== edgeScreen) ?? mainScreen
+
     Variants {
         model: Quickshell.screens.filter(s => s !== root.edgeScreen)
 
@@ -155,6 +159,11 @@ ShellRoot {
             required property var modelData
             screen: modelData
             visible: modelData !== root.mainScreen || !root.mainHidden
+
+            Loader {
+                active: modelData === root.samplerScreen
+                sourceComponent: AccentSampler {}
+            }
         }
     }
 
@@ -186,7 +195,11 @@ ShellRoot {
         trackQuiet: root.dnd || root.mainFullscreen
     }
 
+    // Not set by the dashboard itself: on a quick replug the old one is
+    // destroyed after the new one exists.
+    Binding { target: CoverAccent; property: "driven"; value: dashboardLoader.item !== null }
     LazyLoader {
+        id: dashboardLoader
         active: root.edgeScreen !== null
         Dashboard {
             screen: root.edgeScreen
