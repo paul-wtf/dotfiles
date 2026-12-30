@@ -647,5 +647,10 @@ PanelWindow {
             acceptedDevices: PointerDevice.TouchScreen
             onActiveChanged: if (active) dash.mainFocusRequested()
         }
+        // Each follows one finger, and every touch-down moves the focus again.
+        PointHandler {
+            acceptedDevices: PointerDevice.TouchScreen
+            onActiveChanged: if (active) dash.mainFocusRequested()
+        }
     }
 }
