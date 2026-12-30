@@ -65,16 +65,6 @@ ShellRoot {
         function forMinutes(n: int): void { Awake.forMinutes(n) }
     }
 
-    Binding { target: Theme; property: "fullscreenActive"; value: root.mainFullscreen }
-
-    // ── Theme-Umschaltung via IPC ───────────────────────────────────────────────
-    // qs ipc call theme toggle   /   qs ipc call theme setVariant liquidglass
-    IpcHandler {
-        target: "theme"
-        function toggle(): void { Theme.toggle() }
-        function setVariant(name: string): void { Theme.setVariant(name) }
-    }
-
     // qs ipc call overview toggle
     Overview { id: overview }
     IpcHandler {
@@ -102,7 +92,7 @@ ShellRoot {
         }
     }
 
-    Frame { visible: Theme.zen && !root.mainHidden }
+    Frame { visible: !root.mainHidden }
 
     SidePanel {
         panelOpen: root.sidePanelOpen

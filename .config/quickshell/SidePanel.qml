@@ -17,7 +17,6 @@ PanelWindow {
 
     screen: Quickshell.screens[0]
     anchors { top: true; left: true; bottom: true }
-    margins { top: Theme.sidePanelMarginTop; left: Theme.sidePanelMarginLeft; bottom: Theme.sidePanelMarginBottom }
     implicitWidth: 300
     color: "transparent"
     visible: panelOpen || hideTimer.running
@@ -89,11 +88,9 @@ PanelWindow {
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             color: Theme.panelBgDeep
             radius: Theme.panelRadius
-            border { color: Theme.borderColor(0.15); width: Theme.sidePanelBorderWidth }
 
-            // Zen: linke Kante eckig — das Panel geht nahtlos in den Frame über.
+            // Linke Kante eckig — das Panel geht nahtlos in den Frame über.
             Rectangle {
-                visible: Theme.zen
                 anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                 width: parent.radius
                 color: parent.color

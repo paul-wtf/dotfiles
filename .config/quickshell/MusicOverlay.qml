@@ -44,7 +44,7 @@ PanelWindow {
     implicitHeight: musicOpen ? (showLyrics ? 175 + lyricsHeight + 21 : 175) : 4
     Behavior on implicitHeight { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
 
-    // Zen: Mantle-Fläche, die nahtlos aus der Bar wächst (Flares + Jelly)
+    // Mantle-Fläche, die nahtlos aus der Bar wächst (Flares + Jelly)
     ZenPanelSurface {
         targetX:     panel.x
         targetWidth: panel.width
@@ -53,7 +53,7 @@ PanelWindow {
     }
 
     // ── Panel (unter Music Island zentriert) ─────────────────────────────────
-    Rectangle {
+    Item {
         id: panel
 
         // Unter der Music Island ausrichten, an Kanten clampen
@@ -63,9 +63,6 @@ PanelWindow {
         anchors { top: parent.top; bottom: parent.bottom }
         width: Math.max(overlay.islandWidth, 290)
 
-        radius: Theme.radius
-        color:  Theme.zen ? "transparent" : Theme.panelBg
-        border  { color: Theme.borderColor(0.55); width: Theme.overlayBorderWidth }
         clip:   true
         opacity: overlay.musicOpen ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }
@@ -141,7 +138,7 @@ PanelWindow {
                         width: badgeText.implicitWidth + 12
                         radius: 4
                         color: Qt.rgba(Theme.clrSky.r, Theme.clrSky.g, Theme.clrSky.b, 0.10)
-                        border { color: Theme.borderColor(0.25); width: 1 }
+                        border { color: Qt.rgba(0.537, 0.863, 0.922, 0.25); width: 1 }
                         Text {
                             id: badgeText
                             anchors.centerIn: parent

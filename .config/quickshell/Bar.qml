@@ -21,7 +21,6 @@ PanelWindow {
     function launchRofi() { rofiProc.running = true }
 
     anchors { top: true; left: true; right: true }
-    margins { top: Theme.barMargin; left: Theme.barMargin; right: Theme.barMargin }
     implicitHeight: Theme.barHeight
     exclusiveZone:  Theme.barHeight
     color: Theme.barBg
@@ -473,13 +472,10 @@ PanelWindow {
         anchors.fill: parent
 
         // ── Left island: Workspaces + Buttons ───────────────────────────────
-        Rectangle {
+        Item {
             id: leftIsland
             anchors { left: parent.left; top: parent.top; topMargin: 2 }
             height: 40
-            radius: Theme.radius
-            color: Theme.islandBg
-            border { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
             clip: true
             width: leftRow.implicitWidth + 16
 
@@ -488,7 +484,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 spacing: 4
 
-                // Gemeinsames, sortiertes Workspace-Modell (IDs 1–10)
+                // Sortiertes Workspace-Modell (IDs 1–10)
                 Item {
                     id: wsHolder
                     property var wsList: {
@@ -511,40 +507,9 @@ PanelWindow {
                     visible: false
                 }
 
-                // ── Klassische Pills (Mocha / Liquidglass) ────────────────────
-                Row {
-                    spacing: 4
-                    visible: !Theme.zen && !bar.edgeMode
-                    Layout.alignment: Qt.AlignVCenter
-
-                    Repeater {
-                        model: wsHolder.wsList
-                        delegate: Rectangle {
-                            required property var modelData
-                            property bool isActive: Hyprland.focusedMonitor &&
-                                Hyprland.focusedMonitor.activeWorkspace &&
-                                Hyprland.focusedMonitor.activeWorkspace.id === modelData.id
-                            width: 28; height: 28
-                            radius: 6
-                            color: isActive ? Theme.clrSky : Theme.clrSurface0
-                            Text {
-                                anchors.centerIn: parent
-                                text:  modelData.id
-                                color: parent.isActive ? Theme.clrBase : Theme.clrSubtext0
-                                font  { family: "JetBrainsMono Nerd Font"; pixelSize: 13; bold: parent.isActive }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: Hyprland.dispatch("workspace " + modelData.id)
-                                cursorShape: Qt.PointingHandCursor
-                            }
-                        }
-                    }
-                }
-
-                // ── Zen: Capsule mit gleitendem Teal-Indikator ────────────────
+                // ── Capsule mit gleitendem Teal-Indikator ─────────────────────
                 Rectangle {
-                    visible: Theme.zen && !bar.edgeMode
+                    visible: !bar.edgeMode
                     Layout.alignment: Qt.AlignVCenter
                     // implicit*, nicht width/height: das RowLayout layoutet nach
                     // impliziter Groesse und wuerde explizite Masse auf 0 druecken.
@@ -604,34 +569,31 @@ PanelWindow {
                 WorkspaceDots {
                     visible: bar.edgeMode
                     Layout.alignment: Qt.AlignVCenter
-                    // the zen frame overlay covers the first frameThickness px of the island
-                    Layout.leftMargin: Theme.zen ? Theme.frameThickness - 6 : 0
+                    // the frame overlay covers the first frameThickness px of the island
+                    Layout.leftMargin: Theme.frameThickness - 6
                 }
 
                 // Side panel toggle
                 BarButton {
                     icon:      "󰍜"
-                    iconColor: Theme.statIcon(Theme.clrBlue)
+                    iconColor: Theme.statIcon
                     onClicked: bar.panelToggled()
                 }
 
                 // Rofi launcher button
                 BarButton {
                     icon:      "󰍉"
-                    iconColor: Theme.statIcon(Theme.clrSky)
+                    iconColor: Theme.statIcon
                     onClicked: bar.launchRofi()
                 }
             }
         }
 
         // ── Window title island ───────────────────────────────────────────────
-        Rectangle {
+        Item {
             id: windowIsland
             anchors { left: leftIsland.right; leftMargin: 8; top: parent.top; topMargin: 2 }
             height:  40
-            radius:  Theme.radius
-            color:   Theme.islandBg
-            border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
             visible: bar.windowTitle.length > 0
             implicitWidth: Math.min(winRow.implicitWidth + 20, 280)
             clip: true
@@ -648,7 +610,7 @@ PanelWindow {
                 Text {
                     visible: bar.windowIcon.length === 0
                     text:  "󰖯"
-                    color: Theme.statIcon(Theme.clrBlue)
+                    color: Theme.statIcon
                     font   { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
                 }
                 Text {
@@ -662,13 +624,10 @@ PanelWindow {
         }
 
         // ── Music island: track + controls + progress + visualizer ───────────
-        Rectangle {
+        Item {
             id: musicIsland
             anchors { right: rightIsland.left; rightMargin: 8; top: parent.top; topMargin: 2 }
             height:  40
-            radius:  Theme.radius
-            color:   Theme.islandBg
-            border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
             visible: bar.activePlayer !== null && !bar.isLaptop && !bar.edgeMode
             width:   musicRow.implicitWidth + 20
 
@@ -682,7 +641,7 @@ PanelWindow {
                 // Icon (klick öffnet Overlay)
                 Text {
                     text:  "󰝚"
-                    color: Theme.statIcon(Theme.clrMauve)
+                    color: Theme.statIcon
                     font   { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
                     MouseArea {
                         anchors.fill: parent
@@ -705,8 +664,6 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                     }
                 }
-
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
 
                 // Controls
                 Text {
@@ -743,8 +700,6 @@ PanelWindow {
                         onClicked: { if (bar.activePlayer) bar.activePlayer.next() }
                     }
                 }
-
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
 
                 // Progress
                 Text {
@@ -790,14 +745,8 @@ PanelWindow {
                     font   { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
                 }
 
-                Rectangle {
-                    width: 1; height: 20; color: Theme.clrSurface1
-                    visible: Theme.sepVisible && vizContainer.visible
-                }
-
                 // Visualizer
                 Item {
-                    id: vizContainer
                     implicitWidth:  vizBars.implicitWidth
                     implicitHeight: 26
                     opacity: bar.hasAudio ? 1.0 : 0.0
@@ -841,7 +790,7 @@ PanelWindow {
         }
 
         // ── Lyrics island: current and next line of the Tidal track ──────────
-        Rectangle {
+        Item {
             id: lyricsIsland
             readonly property real room:
                 (musicIsland.visible ? musicIsland.x : rightIsland.x) - 16
@@ -851,9 +800,6 @@ PanelWindow {
                 rightMargin: 8; top: parent.top; topMargin: 2
             }
             height:  40
-            radius:  Theme.radius
-            color:   Theme.islandBg
-            border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
             visible: !bar.isLaptop && !bar.edgeMode && RadiantLyrics.synced && RadiantLyrics.belongTo(bar.activePlayer) && room >= 200
             width:   Math.min(460, room)
             clip:    true
@@ -979,16 +925,13 @@ PanelWindow {
         }
 
         // ── Claude & Antigravity island: plan limits ─────────────────────────
-        Rectangle {
+        Item {
             id: claudeIsland
             anchors {
                 left: windowIsland.visible ? windowIsland.right : leftIsland.right
                 leftMargin: 8; top: parent.top; topMargin: 2
             }
             height:  40
-            radius:  Theme.radius
-            color:   Theme.islandBg
-            border   { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
             visible: bar.claudeLimits.length > 0 || bar.agyLimits.length > 0
             width:   claudeRow.implicitWidth + 20
 
@@ -1002,13 +945,8 @@ PanelWindow {
                     opacity: bar.claudeStale ? 0.5 : 1.0
                     icon: "󰚩"
                     value: bar.claudePercent("Session") + " · " + bar.claudePercent("Woche")
-                    iconColor: Theme.statIcon(Theme.clrPeach)
+                    iconColor: Theme.statIcon
                     textColor: bar.claudeColor
-                }
-                Rectangle {
-                    width: 1; height: 20
-                    color: Theme.clrSurface1
-                    visible: Theme.sepVisible && claudeStat.visible && agyStat.visible
                 }
                 StatItem {
                     id: agyStat
@@ -1016,7 +954,7 @@ PanelWindow {
                     opacity: bar.agyStale ? 0.5 : 1.0
                     icon: "󰊭"
                     value: bar.agyPercent("5h") + " · " + bar.agyPercent("Woche")
-                    iconColor: Theme.statIcon(Theme.clrBlue)
+                    iconColor: Theme.statIcon
                     textColor: bar.agyColor
                 }
             }
@@ -1031,14 +969,11 @@ PanelWindow {
         }
 
         // ── Center island: Stats ─────────────────────────────────────────────
-        Rectangle {
+        Item {
             id: centerIsland
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 2 }
             visible: !bar.edgeMode
             height: 40
-            radius: Theme.radius
-            color: Theme.islandBg
-            border { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
             width: statsRow.implicitWidth + 24
 
             RowLayout {
@@ -1046,27 +981,21 @@ PanelWindow {
                 anchors.centerIn: parent
                 spacing: 14
 
-                StatItem { icon: "󰻠"; value: bar.cpuUsage + "%"; valueChars: 4; iconColor: Theme.statIcon(Theme.clrGreen);   textColor: Theme.clrText }
-                StatItem { icon: "󰓅"; value: bar.cpuClock;        valueChars: 7; iconColor: Theme.statIcon(Theme.clrSky);     textColor: Theme.clrText }
-                StatItem { icon: "󱐋"; value: bar.cpuPower;        valueChars: 4; iconColor: Theme.statIcon(Theme.clrPeach);   textColor: Theme.clrText }
-                StatItem { icon: "󰔏"; value: bar.cpuTemp + "°C";  valueChars: 4; iconColor: Theme.statIcon(Theme.clrYellow);  textColor: Theme.clrText }
+                StatItem { icon: "󰻠"; value: bar.cpuUsage + "%"; valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰓅"; value: bar.cpuClock;        valueChars: 7; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󱐋"; value: bar.cpuPower;        valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰔏"; value: bar.cpuTemp + "°C";  valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
 
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
+                StatItem { icon: "󰍛"; value: bar.ramUsed + "G";   valueChars: 5; iconColor: Theme.statIcon; textColor: Theme.clrText }
 
-                StatItem { icon: "󰍛"; value: bar.ramUsed + "G";   valueChars: 5; iconColor: Theme.statIcon(Theme.clrMauve);   textColor: Theme.clrText }
+                StatItem { icon: "󰢮"; value: bar.gpuUsage + "%";  valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰓅"; value: bar.gpuClock;         valueChars: 7; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󱐋"; value: bar.gpuPower;         valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰔏"; value: bar.gpuTemp + "°C";   valueChars: 4; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰆧"; value: bar.gpuVram;          valueChars: 6; iconColor: Theme.statIcon; textColor: Theme.clrText }
 
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
-
-                StatItem { icon: "󰢮"; value: bar.gpuUsage + "%";  valueChars: 4; iconColor: Theme.statIcon(Theme.clrTeal);    textColor: Theme.clrText }
-                StatItem { icon: "󰓅"; value: bar.gpuClock;         valueChars: 7; iconColor: Theme.statIcon(Theme.clrSky);     textColor: Theme.clrText }
-                StatItem { icon: "󱐋"; value: bar.gpuPower;         valueChars: 4; iconColor: Theme.statIcon(Theme.clrPeach);   textColor: Theme.clrText }
-                StatItem { icon: "󰔏"; value: bar.gpuTemp + "°C";   valueChars: 4; iconColor: Theme.statIcon(Theme.clrYellow);  textColor: Theme.clrText }
-                StatItem { icon: "󰆧"; value: bar.gpuVram;          valueChars: 6; iconColor: Theme.statIcon(Theme.clrSky);     textColor: Theme.clrText }
-
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
-
-                StatItem { icon: "󰁆"; value: bar.netDown; valueChars: 5; iconColor: Theme.statIcon(Theme.clrBlue);     textColor: Theme.clrText }
-                StatItem { icon: "󰁞"; value: bar.netUp;   valueChars: 5; iconColor: Theme.statIcon(Theme.clrSapphire); textColor: Theme.clrText }
+                StatItem { icon: "󰁆"; value: bar.netDown; valueChars: 5; iconColor: Theme.statIcon; textColor: Theme.clrText }
+                StatItem { icon: "󰁞"; value: bar.netUp;   valueChars: 5; iconColor: Theme.statIcon; textColor: Theme.clrText }
             }
 
             MouseArea {
@@ -1092,13 +1021,10 @@ PanelWindow {
         }
 
         // ── Right island: Tray + Clock + Power ──────────────────────────────
-        Rectangle {
+        Item {
             id: rightIsland
             anchors { right: parent.right; top: parent.top; topMargin: 2 }
             height: 40
-            radius: Theme.radius
-            color: Theme.islandBg
-            border { color: Theme.borderColor(0.55); width: Theme.islandBorderWidth }
             width: rightRow.implicitWidth + 16
 
             RowLayout {
@@ -1143,8 +1069,6 @@ PanelWindow {
                     }
                 }
 
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
-
                 // Battery (nur Laptop): ein Modul, aber Prozent/Watt/Zeit durch
                 // eigene Farbe (+ Blitz-Icon bei Watt) statt nur Leerzeichen getrennt.
                 Row {
@@ -1173,10 +1097,6 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
-                Rectangle {
-                    visible: Theme.sepVisible && bar.isLaptop && bar.batteryCapacity >= 0
-                    width: 1; height: 20; color: Theme.clrSurface1
-                }
 
                 // Clock
                 Text {
@@ -1185,8 +1105,6 @@ PanelWindow {
                     font  { family: "JetBrainsMono Nerd Font"; pixelSize: 13; bold: true }
                     Layout.alignment: Qt.AlignVCenter
                 }
-
-                Rectangle { width: 1; height: 20; color: Theme.clrSurface1; visible: Theme.sepVisible }
 
                 // Power menu
                 BarButton {

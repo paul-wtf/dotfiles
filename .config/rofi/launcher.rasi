@@ -1,4 +1,4 @@
-@import "~/.local/state/quickshell/rofi-theme.rasi"
+@import "catppuccin-zen.rasi"
 
 mainbox {
     children:         [ inputbar, message, listview, footer ];

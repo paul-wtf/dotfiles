@@ -439,7 +439,6 @@ PanelWindow {
 
                 TouchButton { icon: "󰂛"; label: "DND"; active: dash.dndEnabled; onTapped: dash.dndToggled() }
                 TouchButton { icon: "󰅶"; label: "Awake"; active: Awake.on; onTapped: Awake.toggle() }
-                TouchButton { icon: "󰸉"; label: "Theme"; onTapped: Theme.toggle() }
                 TouchButton { icon: "󰹑"; label: "Screenshot"; onTapped: dash.run("screenshot save") }
                 TouchButton { icon: "󰕰"; label: "Overview"; onTapped: dash.overviewRequested() }
                 TouchButton { icon: "󰝚"; label: "Music"; onTapped: Hyprland.dispatch("hl.dsp.focus({ workspace = 4 })") }

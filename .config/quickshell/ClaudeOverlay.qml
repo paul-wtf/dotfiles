@@ -100,7 +100,7 @@ PanelWindow {
         open:        overlay.claudeOpen
     }
 
-    Rectangle {
+    Item {
         id: panel
 
         x: Math.max(0, Math.min(
@@ -109,9 +109,6 @@ PanelWindow {
         anchors { top: parent.top; bottom: parent.bottom }
         width: Math.max(overlay.islandWidth, 560)
 
-        radius: Theme.radius
-        color:  Theme.zen ? "transparent" : Theme.panelBg
-        border  { color: Theme.borderColor(0.55); width: Theme.overlayBorderWidth }
         clip:   true
         opacity: overlay.claudeOpen ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }

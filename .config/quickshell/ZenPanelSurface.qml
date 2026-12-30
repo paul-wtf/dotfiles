@@ -1,9 +1,9 @@
 import QtQuick
 
-// Zen-Hintergrund für Overlays, die aus der Bar "herauswachsen":
+// Hintergrund für Overlays, die aus der Bar "herauswachsen":
 // Mantle-Fläche mit konkaven Flares an der Oberkante (Anschluss an die Bar)
 // und gerundeten unteren Ecken. Plus Squash-and-Stretch beim Öffnen (Jelly).
-// Wird als Geschwister HINTER dem Panel-Rectangle platziert (nicht als Kind —
+// Wird als Geschwister HINTER dem Panel platziert (nicht als Kind —
 // deren clip würde die Flares abschneiden).
 Item {
     id: surface
@@ -16,7 +16,6 @@ Item {
     readonly property int f: Theme.filletSize
     readonly property int r: Theme.radius
 
-    visible: Theme.zen
     x: targetX - f
     y: 0
     width:  targetWidth + 2 * f
@@ -31,7 +30,7 @@ Item {
         origin.y: 0
         yScale: 1.0
     }
-    onOpenChanged: if (open && Theme.zen) jellyAnim.restart()
+    onOpenChanged: if (open) jellyAnim.restart()
     SequentialAnimation {
         id: jellyAnim
         NumberAnimation { target: jelly; property: "yScale"; from: 0.96; to: 1.05; duration: Theme.durNormal * 0.5; easing.type: Easing.OutQuad }
@@ -41,9 +40,7 @@ Item {
     Canvas {
         id: canvas
         anchors.fill: parent
-        // Reaktive Farb-Bindung wie in Frame.qml: onPaint allein trackt Theme
-        // nicht — Variantenwechsel/asynchroner State-Load würde sonst eine
-        // veraltete Farbe einbacken.
+        // Eigene Property, weil onPaint allein Theme-Änderungen nicht mitbekommt.
         property color fillColor: Theme.panelBg
         onFillColorChanged: requestPaint()
         onPaint: {

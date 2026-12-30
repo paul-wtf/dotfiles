@@ -23,7 +23,7 @@ PanelWindow {
 
     screen: barScreen
     anchors { top: true; right: true }
-    // Zen: Fenster reicht bis an den Rand, der Sichtabstand (notifRight) wandert
+    // Fenster reicht bis an den Rand, der Sichtabstand (notifRight) wandert
     // als innerer Margin an die Column — so hat der Schatten rechts Platz.
     margins { top: Theme.notifTop; right: Theme.shadowEnabled ? 0 : Theme.notifRight }
     exclusiveZone: -1
@@ -96,10 +96,10 @@ PanelWindow {
                 height: row.implicitHeight + 20
                 radius: Theme.notifRadius
                 color: Theme.notifBg
-                border.width: toast.critical ? 1 : Theme.notifBorderWidth
-                border.color: toast.critical ? Theme.clrRed : Theme.borderColor(0.3)
+                border.width: toast.critical ? 1 : 0
+                border.color: Theme.clrRed
 
-                // Zen: weicher Schatten statt Border — Tiefe ohne Linien.
+                // Weicher Schatten statt Border — Tiefe ohne Linien.
                 layer.enabled: Theme.shadowEnabled
                 layer.effect: MultiEffect {
                     shadowEnabled: true

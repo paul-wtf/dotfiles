@@ -101,13 +101,10 @@ PanelWindow {
         open:        overlay.statsOpen
     }
 
-    Rectangle {
+    Item {
         id: statsPanel
         anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
         width:  overlay.panelWidth
-        radius: Theme.radius
-        color:  Theme.zen ? "transparent" : Theme.panelBg
-        border  { color: Theme.borderColor(0.55); width: Theme.overlayBorderWidth }
         clip:   true
         opacity: overlay.statsOpen ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }

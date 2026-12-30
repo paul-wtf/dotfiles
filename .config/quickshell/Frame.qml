@@ -2,7 +2,7 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 
-// Zen-Screen-Frame: EIN klick-durchlässiges Overlay-Fenster zeichnet
+// Screen-Frame: EIN klick-durchlässiges Overlay-Fenster zeichnet
 // links/rechts/unten einen Mantle-Rahmen plus vier konkave Viewport-Ecken.
 // Keine Exclusive-Zones — die Fenster-Freihaltung übernimmt die Hyprland-
 // Gap-Kopplung in Theme.qml. Vollbild-Apps decken den Frame ab (Layer Top).
@@ -19,7 +19,6 @@ PanelWindow {
     anchors { top: true; left: true; right: true; bottom: true }
     exclusiveZone: -1
     color: "transparent"
-    visible: Theme.zen
 
     // Leere Input-Region: alle Klicks gehen an die Fenster darunter.
     mask: Region {}
@@ -39,8 +38,7 @@ PanelWindow {
     // Rotation. Füllung = Eckquadrat minus Viertelkreis (Radius r).
     component Fillet: Canvas {
         width: frame.r; height: frame.r
-        // Reaktive Farb-Bindung: Variantenwechsel bei sichtbarem Frame
-        // zeichnet die Ecken neu (onPaint allein trackt Theme nicht).
+        // Eigene Property, weil onPaint allein Theme-Änderungen nicht mitbekommt.
         property color fillColor: Theme.panelBg
         onFillColorChanged: requestPaint()
         onPaint: {

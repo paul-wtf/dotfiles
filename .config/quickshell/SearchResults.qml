@@ -86,10 +86,6 @@ PanelWindow {
         y: 60
         color: Theme.searchBg
         radius: Theme.searchRadius
-        border {
-            color: "#313244"
-            width: Theme.searchBorderWidth
-        }
 
         layer.enabled: Theme.shadowEnabled
         layer.effect: MultiEffect {

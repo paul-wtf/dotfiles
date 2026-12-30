@@ -234,8 +234,6 @@ PanelWindow {
         height: osd.isTrack ? 72 : 52
         radius: Theme.notifRadius
         color: Theme.notifBg
-        border.width: Theme.notifBorderWidth
-        border.color: Theme.borderColor(0.3)
 
         layer.enabled: Theme.shadowEnabled
         layer.effect: MultiEffect {
