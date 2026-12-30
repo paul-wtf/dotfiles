@@ -15,6 +15,10 @@ ShellRoot {
     property bool   claudeOpen:    false
     property string usageProvider: "claude"
 
+    // With a bar the two overlap top left.
+    onSidePanelOpenChanged: if (sidePanelOpen) claudeOpen = false
+    onClaudeOpenChanged:    if (claudeOpen) sidePanelOpen = false
+
     readonly property var mainScreen:
         Quickshell.screens.find(s => s.name === "HDMI-A-1") ?? Quickshell.screens[0]
 
