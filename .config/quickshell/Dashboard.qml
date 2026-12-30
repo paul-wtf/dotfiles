@@ -455,6 +455,8 @@ PanelWindow {
                         radius: 12
                         source: MediaPlayers.tidalArt(dash.artUrl, 640)
                         onSwapStarting: source => CoverAccent.request(source)
+                        // Cannot be measured either, which ends in the fallback colour.
+                        onLoadFailed: source => CoverAccent.request(source)
                     }
 
                     ColumnLayout {

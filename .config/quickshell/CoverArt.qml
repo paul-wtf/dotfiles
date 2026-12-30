@@ -20,8 +20,10 @@ Item {
     readonly property real defaultSpanS: 3   // coverTransitionSecs
     readonly property real landTimeoutS: 2   // LAND_TIMEOUT_S
 
-    // `source` is taking over the cover, now.
+    // `source` is taking over the cover now, or keeps it after all.
     signal swapStarting(url source)
+    // The cover on show stays, although it belongs to an earlier track.
+    signal loadFailed(url source)
 
     property int current: 0
     readonly property var shown: current === 0 ? imgA : imgB
@@ -45,6 +47,7 @@ Item {
             // Skipped back before the other cover had loaded.
             if (!early && spare.status === Image.Loading)
                 spare.source = ""
+            swapStarting(shown.source)
             return
         }
         if (swapping)
@@ -75,13 +78,23 @@ Item {
 
     function load(url) {
         swapAnimated = animated
-        if (spare.source == url && spare.status === Image.Ready)
+        if (spare.source == url && spare.status === Image.Ready) {
             startSwap()
-        else
-            spare.source = url
+            return
+        }
+        // An Image does not retry a url it already has.
+        if (spare.status === Image.Error)
+            spare.source = ""
+        spare.source = url
     }
-    Connections { target: imgA; function onStatusChanged() { if (imgA.status === Image.Ready && root.spare === imgA) root.startSwap() } }
-    Connections { target: imgB; function onStatusChanged() { if (imgB.status === Image.Ready && root.spare === imgB) root.startSwap() } }
+    function spareSettled() {
+        if (spare.status === Image.Ready)
+            startSwap()
+        else if (spare.status === Image.Error && !early)
+            loadFailed(spare.source)
+    }
+    Connections { target: imgA; function onStatusChanged() { if (root.spare === imgA) root.spareSettled() } }
+    Connections { target: imgB; function onStatusChanged() { if (root.spare === imgB) root.spareSettled() } }
 
     // ── Swap state (art-wave.ts drawFrame) ───────────────────────────────────
     property bool swapping: false
