@@ -184,6 +184,10 @@ Singleton {
     property string fallbackFor: ""
     readonly property bool radiantHasLyrics: matches && (payload.lyrics ?? null) !== null
     readonly property bool radiantHasNone: matches && (payload.lyrics ?? null) === null
+    // The current track's lookup is over and found nothing.
+    readonly property bool lyricsMissing: fromOxytide
+        ? radiantHasNone && payload.status !== "loading"
+        : !radiantHasLyrics && fallback?.trackId === trackId && !fallback.lyrics
 
     onRadiantHasNoneChanged: if (radiantHasNone && !fromOxytide) fetchTidal(trackId)
     onTrackIdChanged: fallbackTimer.restart()

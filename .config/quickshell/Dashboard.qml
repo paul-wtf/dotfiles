@@ -33,13 +33,17 @@ PanelWindow {
     readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
     readonly property bool showLyrics: RadiantLyrics.model !== null && RadiantLyrics.belongTo(player)
 
-    // Lyrics arrive a moment after a track change; the cover must not grow and
-    // shrink in between.
+    // The cover grows once it is known that no lyrics will come, not in the gap
+    // between two tracks.
     property bool bigCover: false
     onShowLyricsChanged: if (showLyrics) bigCover = false
     Timer {
-        interval: 2000
-        running: !dash.showLyrics && !dash.bigCover
+        id: coverGrow
+        // 10 s is the backstop for a lookup that never ends, well past the 4 s
+        // RadiantLyrics waits before asking TIDAL. 0 still waits for the event
+        // loop, so a change of player has settled.
+        interval: !RadiantLyrics.belongTo(dash.player) || RadiantLyrics.lyricsMissing ? 0 : 10000
+        running: dash.player !== null && !dash.showLyrics && !dash.bigCover
         onTriggered: dash.bigCover = true
     }
 
@@ -127,6 +131,10 @@ PanelWindow {
             if (x.title)
                 dash.announce(x.title, x.artist ?? "", x.at + x.spanMs / 2, x.at + x.spanMs + 2000)
         }
+        function onTrackIdChanged() {
+            if (coverGrow.running)
+                coverGrow.restart()
+        }
     }
 
     // ── Title and artist ──────────────────────────────────────────────────────
@@ -174,6 +182,9 @@ PanelWindow {
     onPlayerTitleChanged: titleSettle.restart()
     onPlayerArtistChanged: titleSettle.restart()
     onPlayerChanged: {
+        // The next player must not start out large and shrink for its lyrics.
+        if (!player)
+            bigCover = false
         seekTarget = -1
         readPosition()
         forgetEarly()
