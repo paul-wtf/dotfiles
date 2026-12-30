@@ -58,13 +58,6 @@ EdgeCard {
         spacing: 14
 
         Row {
-            label: "Claude · session"
-            percent: Usage.claudePercent("Session")
-            value: Usage.claudeValue("Session")
-            severity: Usage.claudeSeverity("Session")
-            stale: Usage.claudeStale
-        }
-        Row {
             label: "Claude · week"
             percent: Usage.claudePercent("Woche")
             value: Usage.claudeValue("Woche")

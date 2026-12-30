@@ -117,9 +117,9 @@ EOF
 out="$(python3 -I "$script" limits --response "$tmp/response.json")"
 
 assert_eq "$(get 'd["ok"]')"                          True       "a valid response is ok"
-assert_eq "$(get '[l["label"] for l in d["limits"]]')" "['Session', 'Woche', 'Woche Fable']" "limits are labelled by kind and scope"
-assert_eq "$(get 'd["limits"][1]["severity"]')"        warning    "severity is passed through"
-assert_eq "$(get 'd["limits"][0]["resets_at"]')"       1791927600 "reset time becomes a unix timestamp"
+assert_eq "$(get '[l["label"] for l in d["limits"]]')" "['Woche', 'Woche Fable']" "limits are labelled by kind and scope, without the session limit"
+assert_eq "$(get 'd["limits"][0]["severity"]')"        warning    "severity is passed through"
+assert_eq "$(get 'd["limits"][0]["resets_at"]')"       1792054800 "reset time becomes a unix timestamp"
 
 echo '{"error":{"type":"authentication_error"}}' > "$tmp/expired.json"
 out="$(python3 -I "$script" limits --response "$tmp/expired.json")"

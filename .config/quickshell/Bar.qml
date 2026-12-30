@@ -680,7 +680,7 @@ PanelWindow {
                     visible: Usage.claudeLimits.length > 0
                     opacity: Usage.claudeStale ? 0.5 : 1.0
                     icon: "󰚩"
-                    value: Usage.claudePercent("Session") + " · " + Usage.claudePercent("Woche")
+                    value: Usage.claudePercent("Woche")
                     iconColor: Theme.statIcon
                     textColor: Usage.claudeColor
                 }

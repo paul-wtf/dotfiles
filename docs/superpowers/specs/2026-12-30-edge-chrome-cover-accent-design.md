@@ -181,8 +181,8 @@ text wins:
    and click actions as the chips in the bar today. Its height is reserved
    so nothing jumps when a chip appears. A week strip, Monday to Sunday,
    with today in the accent; the month calendar goes. A usage card with the
-   four figures the bar shows today, as rows with a label, a bar and the
-   percentage: Claude session and week, Antigravity 5 h and week, aggregated
+   three figures the bar shows today, as rows with a label, a bar and the
+   percentage: Claude week, Antigravity 5 h and week, aggregated
    the way `claudePercent` and `agyPercent` do it and coloured by severity.
    The full list stays in `ClaudeOverlay`, which a tap opens on the main
    monitor. A tray card with the tray icons and the power button.
