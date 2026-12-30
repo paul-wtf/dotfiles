@@ -177,6 +177,7 @@ ShellRoot {
 
     SidePanel {
         screen: root.mainScreen
+        suppressed: root.mainHidden
         panelOpen: root.sidePanelOpen
         notifServer: notifServer
         dndEnabled: root.dnd
@@ -228,7 +229,7 @@ ShellRoot {
         margins { top: Theme.topInset }
         exclusiveZone: -1
         color: "transparent"
-        visible: root.claudeOpen
+        visible: root.claudeOpen && !root.mainHidden
         MouseArea {
             anchors.fill: parent
             onClicked: root.claudeOpen = false
@@ -249,7 +250,7 @@ ShellRoot {
         }
         exclusiveZone: -1
         color: "transparent"
-        visible: root.sidePanelOpen
+        visible: root.sidePanelOpen && !root.mainHidden
         MouseArea {
             anchors.fill: parent
             onClicked: {

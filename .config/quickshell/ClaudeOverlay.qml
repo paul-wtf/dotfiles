@@ -87,12 +87,16 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     implicitHeight: claudeOpen ? content.implicitHeight + 28 : 4
     Behavior on implicitHeight { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
+    // The window spans the screen: clicks beside the panel belong to the catcher below.
+    mask: Region { item: panel }
 
     ZenPanelSurface {
         targetX:     panel.x
         targetWidth: panel.width
         panelHeight: panel.height
         open:        overlay.claudeOpen
+        fillColor:   Theme.sheetMode ? Theme.sheetBg : Theme.panelBg
+        fillets:     !Theme.sheetMode
     }
 
     Item {

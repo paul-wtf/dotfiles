@@ -12,8 +12,10 @@ Item {
     property real targetWidth: 200    // Breite des Panels
     property real panelHeight: 0      // Höhe des Panels (Fensterhöhe)
     property bool open:        false
+    property color fillColor:  Theme.panelBg
+    property bool fillets:     true
 
-    readonly property int f: Theme.filletSize
+    readonly property int f: fillets ? Theme.filletSize : 0
     readonly property int r: Theme.radius
 
     x: targetX - f
@@ -41,7 +43,7 @@ Item {
         id: canvas
         anchors.fill: parent
         // Eigene Property, weil onPaint allein Theme-Änderungen nicht mitbekommt.
-        property color fillColor: Theme.panelBg
+        property color fillColor: surface.fillColor
         onFillColorChanged: requestPaint()
         onPaint: {
             var ctx = getContext("2d")

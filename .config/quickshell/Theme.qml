@@ -111,9 +111,15 @@ Singleton {
     readonly property int   notifRadius:  16
     readonly property int   notifTop:     topInset + 10
     readonly property int   notifRight:   18
-    readonly property int   dismissLeft:  304      // SidePanel-Breite + Puffer
+    readonly property int   dismissLeft:  sheetInset + 304   // SidePanel-Breite + Puffer
     readonly property color searchBg:     "#1e1e2e"
     readonly property int   searchRadius: 20
+
+    // With a frame instead of a bar, panels are translucent sheets hanging off it.
+    readonly property bool  sheetMode:  edgeMode
+    // QML reads eight digits as #AARRGGBB.
+    readonly property color sheetBg:    "#eb181825"
+    readonly property int   sheetInset: sheetMode ? frameThickness : 0
 
     // ── Frame & Viewport ──────────────────────────────────────────────
     readonly property int  frameThickness: 10
