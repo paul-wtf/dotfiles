@@ -8,6 +8,12 @@ Singleton {
 
     property bool reboot: false
     property int ageDays: 0
+    property bool primed: false
+
+    Connections {
+        target: StatusPolling
+        function onEnabledChanged() { root.primed = false }
+    }
 
     Timer {
         interval: 600000
@@ -27,6 +33,7 @@ Singleton {
                     const s = JSON.parse(d)
                     root.reboot = s.reboot === true
                     root.ageDays = s.ageDays ?? 0
+                    root.primed = true
                 } catch (e) {}
             }
         }

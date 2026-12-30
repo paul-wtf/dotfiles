@@ -15,24 +15,28 @@ Singleton {
         },
         StatusSource {
             active: CaptureState.recording
+            ready: CaptureState.primed
             icon: "󰑊"
             text: "Recording"
             tone: "alert"
         },
         StatusSource {
             active: CaptureState.streaming && !CaptureState.recording
+            ready: CaptureState.primed
             icon: "󰐹"
             text: "Streaming"
             tone: "alert"
         },
         StatusSource {
             active: CaptureState.replayOff
+            ready: CaptureState.primed
             icon: "󰕧"
             text: "Replay off"
             tone: "warn"
         },
         StatusSource {
             active: ClipsState.failedShown
+            ready: ClipsState.primed
             icon: "󰅙"
             text: "Upload failed"
             tone: "warn"
@@ -40,12 +44,14 @@ Singleton {
         },
         StatusSource {
             active: ClipsState.uploading && !ClipsState.savedRecently && !ClipsState.failedShown
+            ready: ClipsState.primed
             icon: "󰕒"
             text: ClipsState.queued > 1 ? "Uploading · " + ClipsState.queued : "Uploading"
             tone: "info"
         },
         StatusSource {
             active: ClipsState.savedRecently && !ClipsState.failedShown
+            ready: ClipsState.primed
             icon: "󰄬"
             text: "Clip saved"
             tone: "info"
@@ -53,18 +59,21 @@ Singleton {
         },
         StatusSource {
             active: NixosState.reboot
+            ready: NixosState.primed
             icon: "󰜉"
             text: "Reboot pending"
             tone: "system"
         },
         StatusSource {
             active: NixosState.ageDays > 14
+            ready: NixosState.primed
             icon: "󱄅"
             text: "nixpkgs " + NixosState.ageDays + "d"
             tone: "system"
         },
         StatusSource {
             active: ServerState.down.length > 0
+            ready: ServerState.primed
             icon: "󰒍"
             text: ServerState.down.length === 1 ? ServerState.down[0] + " down" : ServerState.down.length + " monitors down"
             tone: "alert"
@@ -72,6 +81,7 @@ Singleton {
         },
         StatusSource {
             active: ServerState.unknown
+            ready: ServerState.polled
             icon: "󰒍"
             text: "Uptime unknown"
             tone: "neutral"
@@ -80,6 +90,7 @@ Singleton {
         StatusSource {
             readonly property var dev: BatteryState.low[0]
             active: dev !== undefined
+            ready: BatteryState.primed
             icon: dev?.kind === "mouse" ? "󰍽" : "󰁺"
             text: dev ? dev.label + " " + dev.percent + "%" : ""
             tone: "warn"
@@ -87,6 +98,7 @@ Singleton {
         StatusSource {
             readonly property var dev: BatteryState.low[1]
             active: dev !== undefined
+            ready: BatteryState.primed
             icon: dev?.kind === "mouse" ? "󰍽" : "󰁺"
             text: dev ? dev.label + " " + dev.percent + "%" : ""
             tone: "warn"
@@ -94,6 +106,7 @@ Singleton {
         StatusSource {
             readonly property var dev: BatteryState.low[2]
             active: dev !== undefined
+            ready: BatteryState.primed
             icon: dev?.kind === "mouse" ? "󰍽" : "󰁺"
             text: dev ? dev.label + " " + dev.percent + "%" : ""
             tone: "warn"

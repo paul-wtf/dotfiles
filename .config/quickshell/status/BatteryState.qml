@@ -7,6 +7,12 @@ Singleton {
     id: root
 
     property var low: []
+    property bool primed: false
+
+    Connections {
+        target: StatusPolling
+        function onEnabledChanged() { root.primed = false }
+    }
 
     Timer {
         interval: 300000
@@ -42,6 +48,8 @@ Singleton {
                         })
                     }
                     root.low = next
+                    // The script also prints an empty list when solaar fails.
+                    if (devices.length > 0) root.primed = true
                 } catch (e) {}
             }
         }

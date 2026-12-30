@@ -7,19 +7,25 @@ Item {
     property bool suppressed: false
 
     readonly property int spacing: 8
-    readonly property int activeCount: StatusSources.all.filter(s => s.active).length
+    readonly property var lit: StatusSources.all.filter(s => s.active)
+    readonly property int activeCount: lit.length
     readonly property int segmentWidth: Math.max(1, Math.min(44,
         Math.floor((width - 2 * 200 - spacing * (activeCount - 1)) / Math.max(1, activeCount))))
 
+    readonly property int rowX: Math.round((width - activeCount * (segmentWidth + spacing) + spacing) / 2)
+
     property StatusSource current: null
+    readonly property real currentCentre:
+        rowX + lit.indexOf(current) * (segmentWidth + spacing) + segmentWidth / 2
     property bool open: false
     property string icon: ""
     property string text: ""
     property string tone: "neutral"
+    property real centre: 0
     readonly property color tint: Theme.lightColor(tone)
 
     function show(source: StatusSource) {
-        if (suppressed || !StatusSources.settled) return
+        if (suppressed || !StatusSources.settled || !source.ready) return
         current = source
         Qt.callLater(sync)
         if (source.brief) hold.stop()
@@ -45,7 +51,10 @@ Item {
         icon = current.icon
         text = current.text
         tone = current.tone
+        centre = currentCentre
     }
+
+    onCurrentCentreChanged: Qt.callLater(sync)
 
     onSuppressedChanged: {
         if (!suppressed) return
@@ -80,7 +89,7 @@ Item {
     }
 
     Row {
-        x: Math.round((root.width - width) / 2)
+        x: root.rowX
         y: (Theme.frameThickness - 4) / 2
         spacing: root.spacing
 
@@ -114,7 +123,8 @@ Item {
 
         Item {
             id: label
-            x: Math.round((parent.width - width) / 2)
+            readonly property int inset: Theme.frameThickness + Theme.viewportRadius + Theme.filletSize
+            x: Math.max(inset, Math.min(parent.width - inset - width, Math.round(root.centre - width / 2)))
             y: -height
             width: 2 * Math.ceil((content.implicitWidth + 28) / 2)
             height: 30
