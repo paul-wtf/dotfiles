@@ -4,7 +4,7 @@
 //
 // kawarp renders the warp into a canvas-sized buffer and the output pass reads
 // it back pixel for pixel; at scale 1 that is the identity, so both run here in
-// one pass. The last three steps are the CSS Radiant Lyrics puts on the canvas:
+// one pass. Then comes the CSS Radiant Lyrics puts on the canvas:
 // contrast(), brightness() for its auto-darken, and opacity over a black box.
 // The soft ceiling on luminance after them is not theirs.
 #version 440
