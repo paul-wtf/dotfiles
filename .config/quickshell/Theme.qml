@@ -11,19 +11,31 @@ Singleton {
 
     Process { command: ["mkdir", "-p", root.stateDir]; running: true }
 
+    // ~/.config/quickshell is a symlink into the dotfiles store path, and
+    // wallpapers/ sits two levels above the real directory. A url would drop
+    // the ".." before the symlink is followed.
+    property string wallpaper: ""
+    Process {
+        command: ["readlink", "-f", Quickshell.shellDir + "/../../wallpapers/firewatch-zen.png"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.wallpaper = text.trim()
+                root.applyWallpaper()
+            }
+        }
+    }
+
     Process { id: wallProc }
     function applyWallpaper() {
         wallProc.running = false
-        // ~/.config/quickshell is a symlink into the dotfiles store path, and
-        // wallpapers/ sits two levels above the real directory. hyprlock reads
-        // the current image through the wallpaper.png symlink.
+        // hyprlock reads the current image through the wallpaper.png symlink.
         wallProc.command = ["/bin/sh", "-c",
-            'f="$(readlink -f "$1/../../wallpapers/firewatch-zen.png")"; ' +
             'for _ in $(seq 100); do awww query >/dev/null 2>&1 && break; sleep 0.1; done; ' +
-            'awww img -t none "$f" && ' +
+            'awww img -t none "$1" && ' +
             'mkdir -p "$HOME/.local/state/quickshell" && ' +
-            'ln -sfn "$f" "$HOME/.local/state/quickshell/wallpaper.png"',
-            "sh", Quickshell.shellDir]
+            'ln -sfn "$1" "$HOME/.local/state/quickshell/wallpaper.png"',
+            "sh", root.wallpaper]
         wallProc.running = true
     }
 
@@ -127,5 +139,5 @@ Singleton {
         hyprProc.running = true
     }
 
-    Component.onCompleted: { applyHyprland(); applyWallpaper() }
+    Component.onCompleted: applyHyprland()
 }

@@ -148,6 +148,16 @@ ShellRoot {
         }
     }
 
+    Variants {
+        model: Quickshell.screens.filter(s => s !== root.edgeScreen)
+
+        Wallpaper {
+            required property var modelData
+            screen: modelData
+            visible: modelData !== root.mainScreen || !root.mainHidden
+        }
+    }
+
     Frame {
         screen: root.mainScreen
         visible: !root.mainHidden
