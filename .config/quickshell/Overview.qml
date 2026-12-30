@@ -14,12 +14,13 @@ PanelWindow {
     property var monitorAtOpen: null
     property var dragCard: null
 
-    function toggle() {
+    // Without a monitor it opens on the focused one.
+    function toggle(monitor) {
         if (!open) {
             Hyprland.refreshMonitors()
             Hyprland.refreshWorkspaces()
             Hyprland.refreshToplevels()
-            monitorAtOpen = Hyprland.focusedMonitor
+            monitorAtOpen = monitor ?? Hyprland.focusedMonitor
         }
         open = !open
         dragCard = null
@@ -28,6 +29,15 @@ PanelWindow {
     function run(dispatcher) {
         Hyprland.dispatch(dispatcher)
         open = false
+    }
+
+    function show(id) {
+        // With binds:workspace_back_and_forth, focusing the current workspace
+        // would leave it, for the Edge if the overview was opened from there.
+        if (Hyprland.focusedMonitor?.activeWorkspace?.id === id)
+            open = false
+        else
+            run("hl.dsp.focus({ workspace = " + id + " })")
     }
 
     screen: Quickshell.screens.find(s => s.name === (monitorAtOpen?.name ?? "")) ?? Quickshell.screens[0]
@@ -55,7 +65,7 @@ PanelWindow {
         Keys.onEscapePressed: overview.open = false
         Keys.onPressed: event => {
             if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9)
-                overview.run("hl.dsp.focus({ workspace = " + (event.key - Qt.Key_0) + " })")
+                overview.show(event.key - Qt.Key_0)
         }
     }
 
@@ -97,7 +107,7 @@ PanelWindow {
 
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: overview.run("hl.dsp.focus({ workspace = " + card.ws.id + " })")
+                        onClicked: overview.show(card.ws.id)
                     }
 
                     DropArea {

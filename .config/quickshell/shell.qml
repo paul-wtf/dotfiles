@@ -222,7 +222,11 @@ ShellRoot {
             player: MediaPlayers.active
             dndEnabled: root.dnd
             onDndToggled: root.dnd = !root.dnd
-            onOverviewRequested: overview.toggle()
+            // focusMain() is not reflected in focusedMonitor yet when toggle() reads it.
+            onOverviewRequested: {
+                root.focusMain()
+                overview.toggle(Hyprland.monitorFor(root.mainScreen))
+            }
             // Opened unseen, the overlay or the panel would pop up when the game ends.
             onClaudeRequested: if (!root.mainHidden) root.claudeOpen = !root.claudeOpen
             onPanelRequested: if (!root.mainHidden) root.sidePanelOpen = !root.sidePanelOpen

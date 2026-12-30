@@ -439,7 +439,12 @@ PanelWindow {
                 TouchButton { icon: "󰅶"; label: "Awake"; active: Awake.on; onTapped: Awake.toggle() }
                 TouchButton { icon: "󰹑"; label: "Screenshot"; onTapped: dash.run("screenshot save") }
                 TouchButton { icon: "󰕰"; label: "Overview"; onTapped: dash.overviewRequested() }
-                TouchButton { icon: "󰝚"; label: "Music"; onTapped: Hyprland.dispatch("hl.dsp.focus({ workspace = 4 })") }
+                TouchButton {
+                    icon: "󰝚"
+                    label: "Music"
+                    // With binds:workspace_back_and_forth, a second tap would leave it.
+                    onTapped: if (Hyprland.focusedMonitor?.activeWorkspace?.id !== 4) Hyprland.dispatch("hl.dsp.focus({ workspace = 4 })")
+                }
                 TouchButton { icon: "󰌾"; label: "Lock"; onTapped: dash.run("loginctl lock-session") }
                 TouchButton { icon: "󰍜"; label: "Panel"; onTapped: dash.panelRequested() }
                 TouchButton { icon: "󰍉"; label: "Search"; onTapped: dash.searchRequested() }
