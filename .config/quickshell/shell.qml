@@ -22,6 +22,10 @@ ShellRoot {
     readonly property var mainScreen:
         Quickshell.screens.find(s => s.name === "HDMI-A-1") ?? Quickshell.screens[0]
 
+    function focusMain() {
+        Hyprland.dispatch("hl.dsp.focus({ monitor = \"" + mainScreen.name + "\" })")
+    }
+
     // Hidden layers still commit, and every commit makes Hyprland present an
     // extra frame, which breaks VRR under a fullscreen game.
     // Not a window's screen: a window emits screenChanged each time it is shown,
@@ -218,6 +222,7 @@ ShellRoot {
             onPowerRequested: Quickshell.execDetached(["/bin/sh",
                 Qt.resolvedUrl("scripts/powermenu.sh").toString().replace("file://", "")])
             onSpecialRequested: name => Hyprland.dispatch("hl.dsp.workspace.toggle_special(\"" + name + "\")")
+            onMainFocusRequested: root.focusMain()
         }
     }
 

@@ -25,6 +25,7 @@ PanelWindow {
     signal claudeRequested()
     signal powerRequested()
     signal specialRequested(string name)
+    signal mainFocusRequested()
 
     readonly property string font: "JetBrainsMono Nerd Font"
     readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
@@ -370,6 +371,7 @@ PanelWindow {
             overBackdrop: dash.backdrop
             live: dash.visible
             onSpecialRequested: name => dash.specialRequested(name)
+            onMainFocusRequested: dash.mainFocusRequested()
         }
 
         // ── System stats and touch buttons ────────────────────────────────────

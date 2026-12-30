@@ -10,6 +10,7 @@ Item {
     property bool live: true
 
     signal specialRequested(string name)
+    signal mainFocusRequested()
 
     readonly property int gap: 12
     readonly property int pillHeight: 32
@@ -33,11 +34,13 @@ Item {
     }
 
     readonly property var refreshEvents: ["openwindow", "closewindow", "movewindow", "fullscreen",
-                                          "changefloatingmode", "workspace", "focusedmon"]
+                                          "changefloatingmode", "workspace", "focusedmon",
+                                          "moveworkspace"]
     Connections {
         target: Hyprland
         enabled: map.live
         function onRawEvent(event) {
+            if (event.name === "moveworkspace") settle.monitorsToo = true
             if (map.refreshEvents.includes(event.name) && !settle.running) settle.start()
         }
     }
@@ -45,8 +48,14 @@ Item {
     // late enough to see the event's effect.
     Timer {
         id: settle
+        // No event names the workspace that takes the place of one moved away.
+        property bool monitorsToo: false
         interval: 60
-        onTriggered: Hyprland.refreshToplevels()
+        onTriggered: {
+            Hyprland.refreshToplevels()
+            if (monitorsToo) Hyprland.refreshMonitors()
+            monitorsToo = false
+        }
     }
     // Resizes send no event.
     Timer {
@@ -69,6 +78,7 @@ Item {
 
                 required property ShellScreen modelData
                 readonly property HyprlandMonitor monitor: Hyprland.monitors.values.find(m => m?.name === modelData?.name) ?? null
+                readonly property bool own: modelData?.name === map.QsWindow.window?.screen?.name
                 readonly property real layoutWidth: Math.max(1, modelData?.width ?? 1)
                 readonly property real layoutHeight: Math.max(1, modelData?.height ?? 1)
                 readonly property var workspaces: Hyprland.workspaces.values
@@ -144,8 +154,11 @@ Item {
                                         // Empty until the first refresh after the window opened.
                                         readonly property var ipc: modelData?.lastIpcObject ?? {}
                                         readonly property bool fullscreen: ipc.fullscreen === 2
-                                        // The last active window stays activated on an empty workspace.
-                                        readonly property bool current: (modelData?.activated && tile.modelData?.focused) ?? false
+                                        // The last active window stays active on an empty workspace.
+                                        // Quickshell knows none until the first focus change.
+                                        readonly property bool current: (tile.modelData?.focused ?? false)
+                                            && (Hyprland.activeToplevel ? Hyprland.activeToplevel === modelData
+                                                                        : ipc.focusHistoryID === 0)
                                         readonly property rect area: {
                                             if (fullscreen) return Qt.rect(0, 0, tile.width, tile.height)
                                             if (!ipc.at || !ipc.size) return Qt.rect(0, 0, 0, 0)
@@ -185,9 +198,14 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     // With binds:workspace_back_and_forth, focusing the current
                                     // workspace would leave it.
-                                    onClicked: Hyprland.dispatch(tile.shown
-                                        ? "hl.dsp.focus({ monitor = \"" + screenBox.modelData.name + "\" })"
-                                        : "hl.dsp.focus({ workspace = " + tile.modelData.id + " })")
+                                    onClicked: {
+                                        if (!tile.shown) {
+                                            Hyprland.dispatch("hl.dsp.focus({ workspace = " + tile.modelData.id + " })")
+                                            if (screenBox.own) map.mainFocusRequested()
+                                        } else if (!screenBox.own) {
+                                            Hyprland.dispatch("hl.dsp.focus({ monitor = \"" + screenBox.modelData.name + "\" })")
+                                        }
+                                    }
                                 }
                             }
                         }
