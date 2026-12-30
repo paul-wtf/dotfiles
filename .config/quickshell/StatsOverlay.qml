@@ -72,7 +72,7 @@ PanelWindow {
     }
 
     anchors { top: true; left: true; right: true }
-    margins { top: Theme.overlayTop; left: 12; right: 12 }
+    margins { top: Theme.topInset; left: 12; right: 12 }
     exclusiveZone: -1
     color: "transparent"
     implicitHeight: statsOpen ? 228 : 4

@@ -75,6 +75,7 @@ ShellRoot {
     readonly property var edgeScreen: Quickshell.screens.find(s => s.name === "DP-3") ?? null
     readonly property bool edgeMode: edgeScreen !== null && !Host.isLaptop
     Binding { target: StatusPolling; property: "enabled"; value: root.edgeMode }
+    Binding { target: Theme; property: "edgeMode"; value: root.edgeMode }
 
     // With the Edge as bar, the main monitor has no bar and nothing that docks to it.
     readonly property var mainBar: barLoader.item?.bar ?? null
@@ -122,7 +123,7 @@ ShellRoot {
             PanelWindow {
                 screen: root.mainScreen
                 anchors { top: true; left: true; right: true; bottom: true }
-                margins { top: Theme.overlayTop }
+                margins { top: Theme.topInset }
                 exclusiveZone: -1
                 color: "transparent"
                 visible: root.musicOpen
@@ -136,7 +137,7 @@ ShellRoot {
             PanelWindow {
                 screen: root.mainScreen
                 anchors { top: true; left: true; right: true; bottom: true }
-                margins { top: Theme.overlayTop }
+                margins { top: Theme.topInset }
                 exclusiveZone: -1
                 color: "transparent"
                 visible: root.statsOpen
@@ -224,7 +225,7 @@ ShellRoot {
     PanelWindow {
         screen: root.mainScreen
         anchors { top: true; left: true; right: true; bottom: true }
-        margins { top: Theme.overlayTop }
+        margins { top: Theme.topInset }
         exclusiveZone: -1
         color: "transparent"
         visible: root.claudeOpen
