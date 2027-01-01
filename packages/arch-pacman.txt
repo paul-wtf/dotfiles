@@ -36,6 +36,7 @@ vulkan-tools
 zram-generator
 # Fonts & Icons
 ttf-jetbrains-mono-nerd
+inter-font
 papirus-icon-theme
 # Basis (u.a. für AUR-Bootstrap)
 git

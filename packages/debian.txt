@@ -16,6 +16,7 @@ mangohud
 brightnessctl
 playerctl
 fonts-jetbrains-mono
+fonts-inter
 papirus-icon-theme
 git
 curl
