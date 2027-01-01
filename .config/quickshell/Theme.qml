@@ -99,14 +99,14 @@ Singleton {
     property bool edgeMode: false
 
     // ── Farbdisziplin ─────────────────────────────────────────────────
-    // Icons im Akzent, Uhr in Textfarbe, Kritisches orange — sonst nichts.
+    // Icons im Akzent, Uhr in Textfarbe; weitere Farben nur für den Status.
     readonly property color statIcon: accent
     function toneColor(tone) {
         switch (tone) {
         case "alert":  return clrRed
         case "warn":   return clrPeach
-        case "info":   return clrBlue
-        case "system": return clrMauve
+        case "info":   return clrGreen
+        case "system": return clrSky
         default:       return accent
         }
     }

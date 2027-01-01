@@ -37,7 +37,7 @@ Item {
         // App Icon
         Rectangle {
             width: 32; height: 32; radius: 8
-            color: Qt.alpha(Theme.panelBg, 0.5)
+            color: Theme.clrSurface0
             clip: true
             
             Image {
