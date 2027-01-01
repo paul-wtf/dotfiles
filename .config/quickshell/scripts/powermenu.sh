@@ -10,7 +10,7 @@ SHUTDOWN="󰐥 Ausschalten"
 CHOICE=$(printf "%s\n%s\n%s\n%s\n%s\n%s" "$LOCK" "$SUSPEND" "$LOGOUT" "$REBOOT" "$WINDOWS" "$SHUTDOWN" \
     | rofi -dmenu \
         -p "󰐥" \
-        -theme ~/.config/rofi/catppuccin-zen.rasi \
+        -theme ~/.config/rofi/zen.rasi \
         -theme-str 'window { width: 220px; } listview { lines: 6; }')
 
 case "$CHOICE" in
