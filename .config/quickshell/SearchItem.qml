@@ -6,7 +6,7 @@ Item {
 
     property string itemIcon:     ""
     property string itemIconPath: ""
-    property color  itemColor:    "#cdd6f4"
+    property color  itemColor:    Theme.clrText
     property string itemLabel:    ""
 
     signal activated()
@@ -16,13 +16,13 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: ma.containsMouse ? Qt.rgba(0.706, 0.745, 0.996, 0.15) : "transparent"
+        color: ma.containsMouse ? Qt.alpha(Theme.clrAccent, 0.15) : "transparent"
         
         Behavior on color { ColorAnimation { duration: 150 } }
 
         // Subtle border on hover
         border {
-            color: ma.containsMouse ? Qt.rgba(0.706, 0.745, 0.996, 0.3) : "transparent"
+            color: ma.containsMouse ? Qt.alpha(Theme.clrAccent, 0.3) : "transparent"
             width: 1
         }
     }
@@ -37,7 +37,7 @@ Item {
         // App Icon
         Rectangle {
             width: 32; height: 32; radius: 8
-            color: Qt.rgba(24, 24, 37, 0.5)
+            color: Theme.clrSurface0
             clip: true
             
             Image {
@@ -61,7 +61,7 @@ Item {
 
         Text {
             text:  itemLabel
-            color: ma.containsMouse ? "#ffffff" : "#cdd6f4"
+            color: ma.containsMouse ? "#ffffff" : Theme.clrText
             font { family: "JetBrainsMono Nerd Font"; pixelSize: 14; bold: ma.containsMouse }
             elide: Text.ElideRight
             Layout.fillWidth: true
@@ -73,7 +73,7 @@ Item {
         Text {
             visible: ma.containsMouse
             text: "󰌑"
-            color: Qt.rgba(0.706, 0.745, 0.996, 0.5)
+            color: Qt.alpha(Theme.clrAccent, 0.5)
             font { family: "JetBrainsMono Nerd Font"; pixelSize: 12 }
         }
     }

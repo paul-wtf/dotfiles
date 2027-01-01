@@ -1,4 +1,4 @@
-@import "catppuccin-zen.rasi"
+@import "zen.rasi"
 
 mainbox {
     children:         [ inputbar, message, listview, footer ];

@@ -34,10 +34,10 @@ function accentOf(data) {
     return { h: hue, s: Math.min(0.85, Math.max(0.45, s / w)), l: 0.72 }
 }
 
-// Keeps a hue 20° away from the alert red #f38ba8, so an accent never reads as
-// an alert.
+// Keeps a hue 20° away from the alert orange #e78a53, so an accent never reads
+// as an alert.
 function avoidAlert(h) {
-    const alert = 343.3, margin = 20
+    const alert = 22.3, margin = 20
     const off = ((h * 360 - alert + 540) % 360) - 180
     if (Math.abs(off) >= margin)
         return h

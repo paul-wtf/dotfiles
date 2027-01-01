@@ -37,7 +37,7 @@ PanelWindow {
     implicitHeight: musicOpen ? (showLyrics ? 175 + lyricsHeight + 21 : 175) : 4
     Behavior on implicitHeight { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
 
-    // Mantle-Fläche, die nahtlos aus der Bar wächst (Flares + Jelly)
+    // Fläche, die nahtlos aus der Bar wächst (Flares + Jelly)
     ZenPanelSurface {
         targetX:     panel.x
         targetWidth: panel.width
@@ -275,7 +275,8 @@ PanelWindow {
                     text: RadiantLyrics.styledLine(modelData, index, Theme.accent)
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
-                    color: index === RadiantLyrics.currentIndex ? Theme.clrText : Theme.clrSubtext0
+                    color: RadiantLyrics.showsProgress(modelData, index) ? Qt.alpha(Theme.clrText, 0.4)
+                         : index === RadiantLyrics.currentIndex ? Theme.clrText : Theme.clrSubtext0
                     opacity: index === RadiantLyrics.currentIndex ? 1.0 : 0.55
                     font {
                         family: overlay.nfFont; pixelSize: 12

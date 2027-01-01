@@ -1,0 +1,25 @@
+* {
+    bg:             #000000eb;
+    line:           #222222;
+    fg:             #c1c1c1;
+    fg-dim:         #aaaaaa;
+    fg-muted:       #888888;
+    accent:         #c1c1c1;
+    accent-fg:      #000000;
+    urgent:         #e78a53;
+    selected-bg:    #c1c1c124;
+    selected-fg:    #c1c1c1;
+    footer-bg:      #00000066;
+    border-width:   0px;
+    border-color:   transparent;
+    radius-element: 12px;
+}
+
+@import "layout.rasi"
+
+element-text {
+    highlight:      bold #c1c1c1;
+}
+
+// Written by Quickshell. A plain @import warns in the menu while it is missing.
+?import "~/.local/state/quickshell/rofi-live.rasi"

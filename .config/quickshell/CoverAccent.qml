@@ -44,6 +44,8 @@ Singleton {
     }
 
     function request(url: string) {
+        if (!Theme.coverAccent)
+            return
         // A cover that finishes loading after its player has gone.
         if (artUrl === "" && !gone.running)
             return
