@@ -37,7 +37,7 @@ PanelWindow {
     implicitHeight: musicOpen ? (showLyrics ? 175 + lyricsHeight + 21 : 175) : 4
     Behavior on implicitHeight { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
 
-    // Mantle-Fläche, die nahtlos aus der Bar wächst (Flares + Jelly)
+    // Fläche, die nahtlos aus der Bar wächst (Flares + Jelly)
     ZenPanelSurface {
         targetX:     panel.x
         targetWidth: panel.width

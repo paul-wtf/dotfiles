@@ -497,7 +497,7 @@ PanelWindow {
                             radius: 12
                             source: MediaPlayers.tidalArt(dash.artUrl, 640)
                             onSwapStarting: source => CoverAccent.request(source)
-                            // The sampler will most likely fail too and fall back to teal.
+                            // The sampler will most likely fail too and fall back to the fixed accent.
                             onLoadFailed: source => CoverAccent.request(source)
                         }
                     }

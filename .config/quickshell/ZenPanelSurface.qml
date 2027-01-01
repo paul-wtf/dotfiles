@@ -1,7 +1,7 @@
 import QtQuick
 
 // Hintergrund für Overlays, die aus der Bar "herauswachsen":
-// Mantle-Fläche mit konkaven Flares an der Oberkante (Anschluss an die Bar)
+// Fläche mit konkaven Flares an der Oberkante (Anschluss an die Bar)
 // und gerundeten unteren Ecken. Plus Squash-and-Stretch beim Öffnen (Jelly).
 // Wird als Geschwister HINTER dem Panel platziert (nicht als Kind —
 // deren clip würde die Flares abschneiden).
