@@ -528,7 +528,12 @@ Singleton {
     // ── Rows and timing entries ───────────────────────────────────────────────
     function build(lyr) {
         const ai = lyr._synthesized === true && (lyr._synthesisType === "Align" || lyr._synthesisType === "Generate")
-        const lines = applyBracketMarks(normalize(lyr))
+        let lines = applyBracketMarks(normalize(lyr))
+        // The view wraps between words only, and line lyrics come as one piece.
+        if (lyr.type === "Line")
+            lines = lines.map(l => Object.assign({}, l, {
+                syllabus: flatMap(l.syllabus, s => (s.text.match(/\S+\s*/g) ?? [s.text]).map(t => Object.assign({}, s, { text: t }))),
+            }))
         const duet = assignSides(lines, lyr.metadata?.agents)
 
         const rows = []

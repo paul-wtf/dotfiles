@@ -22,10 +22,9 @@ Item {
     readonly property real sidePad: 30          // --rl-glow-outer (textGlow 30)
     readonly property real lift: -0.088         // --rl-kf-lift, em
     readonly property color dim: Qt.rgba(1, 1, 1, 0.4)
-    readonly property string family: abyss.status === FontLoader.Ready ? abyss.name : "sans-serif"
+    // Upstream's font is Apple's San Francisco, which may not be redistributed.
+    readonly property string family: "Inter Display"
 
-    // Radiant Lyrics loads its "AbyssFont" from the same place at run time.
-    FontLoader { id: abyss; source: "https://excel.lexploits.top/extra/tidal/LyricsBold.woff2" }
     FontMetrics { id: fmMain; font.family: view.family; font.pixelSize: view.fontPx; font.weight: Font.Bold }
     FontMetrics { id: fmBg; font.family: view.family; font.pixelSize: view.bgFontPx; font.weight: Font.Bold }
 
@@ -199,8 +198,8 @@ Item {
         springLockUntil = wall + riseMs
     }
 
-    // Row heights change after the first scroll (the remote font loads, background
-    // vocals open), so the primary line is pinned again whenever they do.
+    // Row heights change after the first scroll (background vocals open), so the
+    // primary line is pinned again whenever they do.
     Connections {
         target: column
         function onHeightChanged() {
@@ -242,9 +241,7 @@ Item {
     }
 
     // ── Layout ────────────────────────────────────────────────────────────────
-    // `family` is unused here but makes the calling bindings re-run once the
-    // font has loaded: method calls like advanceWidth() create no dependency.
-    function layoutWords(words, fm, maxWidth, alignRight, family) {
+    function layoutWords(words, fm, maxWidth, alignRight) {
         const space = fm.advanceWidth(" ")
         const lineH = fm.font.pixelSize * 1.15
         const placed = []
@@ -320,7 +317,7 @@ Item {
                     id: sylItem
                     required property var modelData
                     readonly property int state: view.stillState(wv.row, modelData)
-                    width: view.family, wv.fm.advanceWidth(modelData.text)
+                    width: wv.fm.advanceWidth(modelData.text)
                     height: wv.height
                     Text {
                         id: sylText
@@ -345,7 +342,7 @@ Item {
 
         // Held notes: one box per letter (karaoke-fx.ts buildMotionWord, runGlyphs).
         readonly property var letters: {
-            if (!split || !view.family) return []
+            if (!split) return []
             const out = []
             let x = 0
             word.syllables.forEach((syl, si) => {
@@ -506,8 +503,8 @@ Item {
         Behavior on padR { NumberAnimation { duration: 700; easing.type: Easing.Bezier; easing.bezierCurve: [0.42, 0, 0.58, 1, 1, 1] } }
         readonly property real wrapWidth: width - padLTarget - padRTarget
 
-        readonly property var mainLayout: view.layoutWords(rowData.main, fmMain, wrapWidth, rightSide, view.family)
-        readonly property var bgLayout: view.layoutWords(rowData.bg, fmBg, wrapWidth, rightSide, view.family)
+        readonly property var mainLayout: view.layoutWords(rowData.main, fmMain, wrapWidth, rightSide)
+        readonly property var bgLayout: view.layoutWords(rowData.bg, fmBg, wrapWidth, rightSide)
 
         // Background vocals show only while the line is active.
         readonly property real bgFull: rowData.bg.length ? Math.min(78, bgLayout.height + view.bgFontPx * 0.22) : 0
