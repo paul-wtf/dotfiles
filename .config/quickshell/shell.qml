@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import Quickshell.Io
+import Quickshell.Wayland
 import QtQuick
 import qs.status
 
@@ -174,22 +175,25 @@ ShellRoot {
         }
     }
 
-    // Rather not the main monitor, whose wallpaper is hidden under a fullscreen game.
+    // Rather not the main monitor, whose layers are hidden under a fullscreen game.
     readonly property var samplerScreen:
         Quickshell.screens.find(s => s !== mainScreen && s !== edgeScreen) ?? mainScreen
 
-    Variants {
-        model: Quickshell.screens.filter(s => s !== root.edgeScreen)
+    LazyLoader {
+        active: Theme.coverAccent
 
-        Wallpaper {
-            required property var modelData
-            screen: modelData
-            visible: modelData !== root.mainScreen || !root.mainHidden
+        // Rendered but never seen: the sampler needs a window.
+        PanelWindow {
+            screen: root.samplerScreen
+            visible: root.samplerScreen !== root.mainScreen || !root.mainHidden
+            implicitWidth: 24
+            implicitHeight: 24
+            exclusiveZone: -1
+            color: "transparent"
+            mask: Region {}
+            WlrLayershell.layer: WlrLayer.Bottom
 
-            Loader {
-                active: modelData === root.samplerScreen
-                sourceComponent: AccentSampler {}
-            }
+            AccentSampler { opacity: 0 }
         }
     }
 

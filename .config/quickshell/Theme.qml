@@ -17,7 +17,7 @@ Singleton {
     // the ".." before the symlink is followed.
     property string wallpaper: ""
     Process {
-        command: ["readlink", "-f", Quickshell.shellDir + "/../../wallpapers/firewatch-zen.png"]
+        command: ["readlink", "-f", Quickshell.shellDir + "/../../wallpapers/firewatch-black.png"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -72,8 +72,6 @@ Singleton {
     readonly property color clrPressed:  Qt.rgba(1, 1, 1, 0.12)
 
     readonly property color clrAccent:      "#c1c1c1"
-    // Not the accent: a grey one would turn the tower windows grey.
-    readonly property color wallpaperLight: "#e78a53"
 
     // ── Accent ────────────────────────────────────────────────────────
     // Off: hues from album covers clash with the palette.
