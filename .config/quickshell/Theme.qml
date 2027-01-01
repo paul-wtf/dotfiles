@@ -68,7 +68,7 @@ Singleton {
     readonly property color clrSapphire: "#888888"
     readonly property color clrMauve:    "#999999"
     readonly property color clrPink:     "#999999"
-    // Under a pressed control on the cover backdrop or on no card at all.
+    // Under a pressed control that sits on no card.
     readonly property color clrPressed:  Qt.rgba(1, 1, 1, 0.12)
 
     readonly property color clrAccent:      "#c1c1c1"
