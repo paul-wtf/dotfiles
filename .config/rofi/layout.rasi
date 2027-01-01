@@ -101,3 +101,10 @@ element-text {
     vertical-align:   0.5;
     text-color:       inherit;
 }
+
+/* Not "font": rofi reads that once, before a row has its state. */
+element-text normal.active,
+element-text alternate.active,
+element-text selected.active {
+    text-transform:   bold;
+}
