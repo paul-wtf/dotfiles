@@ -314,9 +314,14 @@ Singleton {
         return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     }
 
+    function showsProgress(line, index) {
+        return index === currentIndex && line.text.length > 0 && (line.syllables?.length ?? 0) > 0
+    }
+
+    // The accent can equal the text color, so callers dim the unsung rest of a line that shows progress.
     function styledLine(line, index, accent) {
         if (line.text.length === 0) return "♪"
-        if (index !== currentIndex || !line.syllables || line.syllables.length === 0) return escapeHtml(line.text)
+        if (!showsProgress(line, index)) return escapeHtml(line.text)
         let out = ""
         for (const s of line.syllables)
             out += progressOf(s) > 0 ? "<font color=\"" + accent + "\">" + escapeHtml(s.text) + "</font>" : escapeHtml(s.text)

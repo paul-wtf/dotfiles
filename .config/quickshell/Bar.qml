@@ -585,7 +585,8 @@ PanelWindow {
                         elide: Text.ElideRight
                         textFormat: Text.StyledText
                         text: RadiantLyrics.styledLine(lyricRow.modelData, lyricRow.index, Theme.accent)
-                        color: lyricRow.current ? Theme.clrText : Theme.clrSubtext0
+                        color: RadiantLyrics.showsProgress(lyricRow.modelData, lyricRow.index) ? Qt.alpha(Theme.clrText, 0.4)
+                             : lyricRow.current ? Theme.clrText : Theme.clrSubtext0
                         font { family: "JetBrainsMono Nerd Font"; pixelSize: 12 }
                         Behavior on color { ColorAnimation { duration: 380 } }
                     }

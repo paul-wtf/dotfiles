@@ -275,7 +275,8 @@ PanelWindow {
                     text: RadiantLyrics.styledLine(modelData, index, Theme.accent)
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
-                    color: index === RadiantLyrics.currentIndex ? Theme.clrText : Theme.clrSubtext0
+                    color: RadiantLyrics.showsProgress(modelData, index) ? Qt.alpha(Theme.clrText, 0.4)
+                         : index === RadiantLyrics.currentIndex ? Theme.clrText : Theme.clrSubtext0
                     opacity: index === RadiantLyrics.currentIndex ? 1.0 : 0.55
                     font {
                         family: overlay.nfFont; pixelSize: 12
