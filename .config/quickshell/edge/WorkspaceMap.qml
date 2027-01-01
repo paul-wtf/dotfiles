@@ -6,7 +6,6 @@ import qs
 Item {
     id: map
 
-    property bool overBackdrop: false
     property bool live: true
 
     signal specialRequested(string name)
@@ -89,7 +88,7 @@ Item {
                 width: Math.floor(layoutWidth * map.factor)
                 height: Math.floor(layoutHeight * map.factor)
                 radius: 10
-                color: map.overBackdrop ? Qt.rgba(0, 0, 0, 0.32) : Theme.clrCrust
+                color: Theme.clrCrust
 
                 Flickable {
                     id: row
@@ -250,7 +249,6 @@ Item {
                         width: pillText.implicitWidth + 32
                         height: map.pillHeight
                         radius: height / 2
-                        overBackdrop: map.overBackdrop
                         pressed: pillTap.pressed
 
                         Text {

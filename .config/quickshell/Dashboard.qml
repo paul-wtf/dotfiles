@@ -54,22 +54,11 @@ PanelWindow {
     exclusiveZone: -1
     color: Theme.panelBgDeep
 
-    // Radiant Lyrics' backdrop from the current cover; cards turn translucent over it.
-    // On a track change the art URL goes empty for a moment; that must not blank it.
+    // On a track change the art URL goes empty for a moment; that must not shrink the big cover.
     readonly property string artUrl: player?.trackArtUrl ?? ""
-    property bool backdrop: false
-    onBackdropChanged: if (!backdrop) bigCover = false
-    onArtUrlChanged: syncBackdrop()
-    Component.onCompleted: { syncBackdrop(); titleSettle.restart() }
-    function syncBackdrop() {
-        if (artUrl !== "") {
-            backdropOff.stop()
-            backdrop = true
-        } else {
-            backdropOff.restart()
-        }
-    }
-    Timer { id: backdropOff; interval: 1500; onTriggered: dash.backdrop = false }
+    onArtUrlChanged: if (artUrl !== "") artGone.stop(); else artGone.restart()
+    Component.onCompleted: titleSettle.restart()
+    Timer { id: artGone; interval: 1500; onTriggered: dash.bigCover = false }
 
     // ── Playback position ─────────────────────────────────────────────────────
     // Read from the player four times a second; after a seek the bar holds the
@@ -110,15 +99,7 @@ PanelWindow {
         return [clockText(clock), powerText(power), temp + "°C"].filter(t => t !== "").join("  ·  ")
     }
 
-    KawarpBackdrop {
-        id: backdropView
-        anchors.fill: parent
-        visible: dash.backdrop
-        source: MediaPlayers.tidalArt(dash.artUrl, 160)
-        playing: dash.playing
-    }
-
-    // TIDAL's crossfade into the next track starts both cover transitions early.
+    // TIDAL's crossfade into the next track starts the cover transition early.
     property real crossfadeSeen: 0
     Connections {
         target: RadiantLyrics
@@ -129,7 +110,6 @@ PanelWindow {
                 return
             dash.crossfadeSeen = x.at
             coverView.preempt(MediaPlayers.tidalArt(x.coverUrl, 640), x.at, x.spanMs)
-            backdropView.preempt(MediaPlayers.tidalArt(x.coverUrl, 160), x.at + x.spanMs)
             if (x.title)
                 dash.announce(x.title, x.artist ?? "", x.at + x.spanMs / 2, x.at + x.spanMs + 2000)
         }
@@ -262,7 +242,6 @@ PanelWindow {
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-        overBackdrop: dash.backdrop
         pressed: tap.pressed
         Binding on color {
             when: btn.active
@@ -303,7 +282,6 @@ PanelWindow {
         property color tint2
         property real maxValue: 100
 
-        overBackdrop: dash.backdrop
         Layout.fillWidth: true
         Layout.fillHeight: true
 
@@ -382,17 +360,14 @@ PanelWindow {
                 Layout.fillHeight: false
                 Layout.preferredHeight: 92
                 now: dash.now
-                overBackdrop: dash.backdrop
             }
             UsageCard {
                 Layout.fillWidth: true
-                overBackdrop: dash.backdrop
                 onTapped: dash.claudeRequested()
             }
             TrayCard {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                overBackdrop: dash.backdrop
                 onPowerRequested: dash.powerRequested()
                 onMainFocusRequested: dash.mainFocusRequested()
             }
@@ -401,7 +376,6 @@ PanelWindow {
         WorkspaceMap {
             Layout.preferredWidth: 540
             Layout.fillHeight: true
-            overBackdrop: dash.backdrop
             live: dash.visible
             onSpecialRequested: name => dash.specialRequested(name)
             onMainFocusRequested: dash.mainFocusRequested()
@@ -460,7 +434,6 @@ PanelWindow {
         EdgeCard {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            overBackdrop: dash.backdrop
 
             Text {
                 anchors.centerIn: parent
@@ -600,7 +573,6 @@ PanelWindow {
                                 width: index === 1 ? 84 : 68
                                 height: width
                                 radius: width / 2
-                                overBackdrop: dash.backdrop
                                 pressed: ctl.pressed
                                 Binding on color {
                                     when: control.index === 1 || !control.pressed

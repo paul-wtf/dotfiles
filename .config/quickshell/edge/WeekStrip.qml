@@ -6,7 +6,6 @@ RowLayout {
     id: strip
 
     property date now
-    property bool overBackdrop: false
 
     readonly property int todayIndex: (now.getDay() + 6) % 7
 
@@ -25,7 +24,6 @@ RowLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.fillHeight: true
-            overBackdrop: strip.overBackdrop
 
             Rectangle {
                 anchors.fill: parent
