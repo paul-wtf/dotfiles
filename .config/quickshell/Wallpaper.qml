@@ -2,12 +2,12 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 
-// Covers awww's wallpaper with the same picture, its tower windows lit in the
-// accent colour.
+// Covers awww's wallpaper with the same picture, its tower windows lit in
+// Theme.wallpaperLight.
 PanelWindow {
     id: root
 
-    property color accent: Theme.accent
+    property color accent: Theme.wallpaperLight
     // Rendered but never seen. The sampler lives here and needs a window.
     default property alias sampler: slot.data
 

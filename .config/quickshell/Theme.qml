@@ -40,39 +40,46 @@ Singleton {
         wallProc.running = true
     }
 
-    // Opaque Mantle: with a bar, bar, frame and docked overlays are one surface.
-    readonly property color panelBg:     "#181825"
-    readonly property color panelBgDeep: "#181825"
+    // Opaque: with a bar, bar, frame and docked overlays are one surface.
+    readonly property color panelBg:     "#000000"
+    readonly property color panelBgDeep: "#000000"
     readonly property int   radius:      20
-    // Oberer Farbstopp des Audio-Visualizer-Gradienten (heller Sky-Highlight).
-    readonly property color vizBarTop:   "#c8eef5"
+    // Oberer Farbstopp des Audio-Visualizer-Gradienten (helles Highlight).
+    readonly property color vizBarTop:   "#e6e6e6"
 
     // ── Semantische Palette (Namen wie im Altcode) ───────────────────
-    readonly property color clrCrust:    "#11111b"
-    readonly property color clrBase:     "#1e1e2e"
+    readonly property color clrCrust:    "#000000"
+    readonly property color clrBase:     "#000000"
 
-    readonly property color clrSurface0: "#313244"
-    readonly property color clrSurface1: "#45475a"
-    readonly property color clrText:     "#cdd6f4"
-    readonly property color clrSubtext0: "#a6adc8"
-    readonly property color clrSubtext1: "#bac2de"
-    readonly property color clrBlue:     "#89b4fa"
+    readonly property color clrSurface0: "#222222"
+    readonly property color clrSurface1: "#333333"
+    readonly property color clrText:     "#c1c1c1"
+    readonly property color clrSubtext0: "#999999"
+    readonly property color clrSubtext1: "#aaaaaa"
 
-    readonly property color clrGreen:    "#a6e3a1"
-    readonly property color clrYellow:   "#f9e2af"
-    readonly property color clrPeach:    "#fab387"
-    readonly property color clrRed:      "#f38ba8"
-    readonly property color clrTeal:     "#94e2d5"
-    readonly property color clrSky:      "#89dceb"
-    readonly property color clrSapphire: "#74c7ec"
-    readonly property color clrMauve:    "#cba6f7"
-    readonly property color clrPink:     "#f5c2e7"
+    // Hue names are slots from the previous palette: Black Metal (Bathory) has only teal, orange and peach.
+    readonly property color clrBlue:     "#888888"
+    readonly property color clrGreen:    "#5f8787"
+    readonly property color clrYellow:   "#fbcb97"
+    readonly property color clrPeach:    "#fbcb97"
+    readonly property color clrRed:      "#e78a53"
+    readonly property color clrTeal:     "#5f8787"
+    readonly property color clrSky:      "#c1c1c1"
+    readonly property color clrSapphire: "#888888"
+    readonly property color clrMauve:    "#999999"
+    readonly property color clrPink:     "#999999"
     // Under a pressed control on the cover backdrop or on no card at all.
     readonly property color clrPressed:  Qt.rgba(1, 1, 1, 0.12)
 
+    readonly property color clrAccent:      "#c1c1c1"
+    // Not the accent: a grey one would turn the tower windows grey.
+    readonly property color wallpaperLight: "#e78a53"
+
     // ── Accent ────────────────────────────────────────────────────────
-    readonly property color  accentTarget: CoverAccent.valid ? CoverAccent.color : clrTeal
-    readonly property string accentHex:    CoverAccent.valid ? CoverAccent.hex : String(clrTeal).slice(1)
+    // Off: hues from album covers clash with the palette.
+    readonly property bool   coverAccent:  false
+    readonly property color  accentTarget: coverAccent && CoverAccent.valid ? CoverAccent.color : clrAccent
+    readonly property string accentHex:    coverAccent && CoverAccent.valid ? CoverAccent.hex : String(clrAccent).slice(1)
     property color accent: accentTarget
     Behavior on accent { ColorAnimation { duration: 1500; easing.type: Easing.InOutQuad } }
 
@@ -83,16 +90,16 @@ Singleton {
     Timer { id: settle; interval: 250; running: true; onTriggered: root.accentSettled() }
 
     // ── Bar ───────────────────────────────────────────────────────────
-    // Die Bar SELBST ist die Fläche (Mantle, volle Breite, keine Margins);
+    // Die Bar SELBST ist die Fläche (volle Breite, keine Margins);
     // die Inseln sind unsichtbare Layout-Container.
-    readonly property color barBg:     "#181825"
+    readonly property color barBg:     "#000000"
     readonly property int   barHeight: 44
 
     // Set by shell.qml: the Edge takes over from the bar.
     property bool edgeMode: false
 
     // ── Farbdisziplin ─────────────────────────────────────────────────
-    // Icons im Akzent, Uhr sky, kritisches rot — sonst nichts.
+    // Icons im Akzent, Uhr in Textfarbe, Kritisches orange — sonst nichts.
     readonly property color statIcon: accent
     function toneColor(tone) {
         switch (tone) {
@@ -112,25 +119,24 @@ Singleton {
 
     // ── Overlays & Panels ─────────────────────────────────────────────
     readonly property int   panelRadius:  20       // SidePanel-Ecken
-    readonly property color notifBg:      "#1e1e2e"
+    readonly property color notifBg:      "#121212"
     readonly property int   notifRadius:  16
     readonly property int   notifTop:     topInset + 10
     readonly property int   notifRight:   18
     readonly property int   dismissLeft:  sheetInset + 304   // SidePanel-Breite + Puffer
-    readonly property color searchBg:     "#1e1e2e"
+    readonly property color searchBg:     "#121212"
     readonly property int   searchRadius: 20
 
     readonly property bool  sheetMode:  edgeMode
     // QML reads eight digits as #AARRGGBB.
-    readonly property color sheetBg:    "#eb181825"
+    readonly property color sheetBg:    "#eb000000"
     readonly property int   sheetInset: sheetMode ? frameThickness : 0
 
     // ── Frame & Viewport ──────────────────────────────────────────────
     readonly property int  frameThickness: 10
     readonly property int  viewportRadius: 16
     readonly property int  filletSize:     12    // konkave Flares an Panel-Oberkanten
-    // Black in edge mode: on the OLED those pixels are off.
-    readonly property color frameBg: edgeMode ? "#000000" : panelBg
+    readonly property color frameBg: panelBg
     readonly property int  topInset:       edgeMode ? frameThickness : barHeight
 
     // ── Motion ────────────────────────────────────────────────────────

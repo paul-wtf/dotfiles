@@ -12,8 +12,8 @@ layout(std140, binding = 0) uniform buf {
 
 layout(binding = 1) uniform sampler2D source;
 
-// Hue in degrees and HSL saturation of #94e2d5, the colour the windows are
-// painted in: this accent leaves the picture as it is.
+// Hue in degrees and HSL saturation of the teal the windows are painted in: an
+// accent with these values leaves the picture as it is.
 const float paintedHue = 170.0;
 const float paintedSat = 0.5735;
 

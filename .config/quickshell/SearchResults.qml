@@ -107,7 +107,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 40
                 radius: 10
-                color: "#313244"
+                color: Theme.clrSurface0
 
                 RowLayout {
                     anchors {
@@ -116,12 +116,12 @@ PanelWindow {
                     }
                     Text {
                         text: "󰍉"
-                        color: "#89dceb"
+                        color: Theme.clrSky
                     }
                     TextInput {
                         id: inputField
                         Layout.fillWidth: true
-                        color: "#cdd6f4"
+                        color: Theme.clrText
                         font {
                             pixelSize: 14
                         }
